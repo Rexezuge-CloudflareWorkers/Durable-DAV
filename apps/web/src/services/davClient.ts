@@ -1,5 +1,6 @@
 import type { DavEntry } from '../types';
-import { failureFrom, readDav } from '../lib/api';
+import { serviceErrorFromResponse } from '@rexezuge/web';
+import { readDav } from '../lib/api';
 import { parseMultistatus, stripSlashes } from '../lib/davXml';
 import { DEFAULT_PAGE_SIZE } from '../lib/davPage';
 
@@ -42,7 +43,7 @@ async function davFetch(url: string, init: RequestInit): Promise<Response> {
   if (response.status === 207) return response;
   if (!response.ok) {
     // The shared parser, so a legacy `{error, message}` body keeps its localized wording.
-    throw await failureFrom(response);
+    throw await serviceErrorFromResponse(response);
   }
   // Callers of the mutating helpers discard the response entirely. An unread
   // body holds the connection open, so a multi-file upload plus MKCOL/DELETE/

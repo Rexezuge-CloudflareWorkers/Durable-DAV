@@ -59,7 +59,7 @@ const FULL_STOP = 46;
  *
  * It is appended, never substituted. The previous shape returned the mapped
  * string and discarded `error.message` entirely, which made the whole of
- * `extractErrorMessage` — the AWS-envelope parsing, the legacy shape, the
+ * the kit error decoder — the AWS-envelope parsing, the legacy shape, the
  * 500-char truncation — unobservable at 13 of its 15 call sites. The visible
  * cost: `Conflict` is one word and `PayloadTooLarge` is two, so a duplicate
  * bucket name, the 10-credentials-per-bucket cap, the 100-bucket cap, and the

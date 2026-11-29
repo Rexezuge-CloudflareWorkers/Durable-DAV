@@ -8,7 +8,6 @@ import { DAV_CLASS, SUPPORT_METHODS, allowsBody, applyCors, requiresWrite, strip
 import { contentTtls, invalidateVolumeCaches, invalidatesReadCache } from './DavReadCache';
 import { davHeaders, serveGet, servePropfind } from './DavReadServing';
 import { resolveDestination } from './davDestination';
-import { onDavMethods } from './davMethods';
 
 type App = ApiApp;
 type DavContext = ApiContext;
@@ -44,7 +43,7 @@ function methodNotAllowed(c: DavContext): Response {
 async function handleDav(c: DavContext, owner: string, volume: string, inner: string): Promise<Response> {
   const method = c.req.method;
   // No method guard here. `handleDav` is only reachable from
-  // `onDavMethods`, so the router has already restricted the verb — a per-request re-check could only ever fail for a method the
+  // the `SUPPORT_METHODS` route registration, so the router has already restricted the verb — a per-request re-check could only ever fail for a method the
   // router would have sent to the catch-all `methodNotAllowed` instead. That
   // catch-all is the reachable 405; the copy that used to live here was dead
   // code that made the route look like it validated its own methods.
@@ -140,17 +139,21 @@ function innerPathOf(requestUrl: string): string {
   return stripSlashes(segments.slice(3).join('/'));
 }
 
+/**
+ * `app` is the raw Hono instance (`routes(app, { hono })`): chanfana's router cannot take a method list. A verb outside
+ * `SUPPORT_METHODS` falls through to the catch-all below.
+ */
 function registerDavRoutes(app: App): void {
   // WebDAV volume surface: /:owner/:volume/* (multi-volume from day one).
   // Depth handling lives in the DO; the front adds fail-soft KV caching
   // for GET/PROPFIND and invalidation on writes (Git RepoReadCache pattern).
-  onDavMethods(app, '/:owner/:volume/*', async (c) => {
+  app.on([...SUPPORT_METHODS], '/:owner/:volume/*', async (c) => {
     const owner = c.req.param('owner') ?? '';
     const volume = c.req.param('volume') ?? '';
     return handleDav(c, owner, volume, innerPathOf(c.req.raw.url));
   });
 
-  onDavMethods(app, '/:owner/:volume', async (c) => {
+  app.on([...SUPPORT_METHODS], '/:owner/:volume', async (c) => {
     const owner = c.req.param('owner') ?? '';
     const volume = c.req.param('volume') ?? '';
     return handleDav(c, owner, volume, '');

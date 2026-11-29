@@ -142,8 +142,8 @@ abstract class BaseRoute {
     } else {
       logger.warn(`Responding with ${mapped.error.type}`, error);
     }
-    // TODO(sdk): the kit types an untyped throw `InternalError` (`ServiceError.from`), but its own catalog entry for
-    // the same 500 is `InternalServerError`, which is what every client of this API reads. Proposed fix: one name.
+    // The kit names an untyped throw `InternalError` (`INTERNAL_ERROR_TYPE`); this API's clients read the catalog's
+    // `InternalServerError` for the same 500, so an untyped throw is pinned to that wire value explicitly.
     const untyped = !(error instanceof ServiceError) && mapped.status === 500;
     return Response.json(
       {

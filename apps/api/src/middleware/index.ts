@@ -3,7 +3,7 @@ export type { RequestContext } from './MiddlewareHandlers';
 export { scopeMiddleware } from './scopeMiddleware';
 export { rateLimit, clientIp, resetRateLimitForTests } from '@rexezuge/http';
 export type { RateLimitContext, RateLimitHandler, RateLimitOptions } from '@rexezuge/http';
-export { RATE_LIMIT_DEFS, rateLimitHooks, registerRateLimits } from './rateLimitConfig';
+export { RATE_LIMIT_DEFS, registerRateLimits } from './rateLimitConfig';
 export {
   securityHeaders,
   applySecurityHeaders,
@@ -26,4 +26,5 @@ import { sensitivePaths as buildSensitivePaths } from '@rexezuge/http';
  */
 const isSensitiveJsonPath: (pathname: string) => boolean = buildSensitivePaths('/user/');
 export { isSensitiveJsonPath };
+export { allowedOriginsFromEnv, parseAllowedOrigins } from './allowedOrigins';
 export { davAuthForVolume, unauthorizedDav } from './DavAuth';

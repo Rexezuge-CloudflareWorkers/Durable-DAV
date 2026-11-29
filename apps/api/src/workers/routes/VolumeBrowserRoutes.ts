@@ -7,7 +7,6 @@ import { invalidateVolumeCaches, invalidatesReadCache } from './DavReadCache';
 import { resolveDestination } from './davDestination';
 import { readPageParams, stripPageParams } from './davPageParams';
 import { applyDavForwardHeaders } from './davForwardHeaders';
-import { onDavMethods } from './davMethods';
 import { VolumeScopedRoute } from './VolumeScopedRoute';
 import type { VolumeRequestContext } from './VolumeScopedRoute';
 
@@ -107,10 +106,13 @@ class BrowserVolumeRoute extends VolumeScopedRoute {
   }
 }
 
+/**
+ * `app` is the raw Hono instance: this is the DAV file plane, which uses verbs chanfana's router cannot register.
+ */
 function registerVolumeBrowserRoutes(app: App): void {
   const handler = new BrowserVolumeRoute();
-  onDavMethods(app, '/user/volumes/:owner/:volume/files', (c) => handler.handle(c));
-  onDavMethods(app, '/user/volumes/:owner/:volume/files/*', (c) => handler.handle(c));
+  app.on([...SUPPORT_METHODS], '/user/volumes/:owner/:volume/files', (c) => handler.handle(c));
+  app.on([...SUPPORT_METHODS], '/user/volumes/:owner/:volume/files/*', (c) => handler.handle(c));
 }
 
 export { registerVolumeBrowserRoutes, innerFromPath };

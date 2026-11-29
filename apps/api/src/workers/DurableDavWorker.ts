@@ -1,10 +1,11 @@
 import { AbstractEntrypointWorker, createLogger } from '@rexezuge/runtime';
 import { DEFAULT_ALLOWED_METHODS } from '@rexezuge/http';
-import { bodyLimitGuard, createApiApp } from '@rexezuge/http/hono';
+import { createApiApp } from '@rexezuge/http/hono';
 import type { ApiApp as KitApiApp } from '@rexezuge/http/hono';
 import { AppConfiguration } from '@durable-dav/backend-runtime/config';
 import { SUPPORT_METHODS } from '@durable-dav/webdav';
-import { MiddlewareHandlers, rateLimitHooks, scopeMiddleware } from '@/middleware';
+import { MiddlewareHandlers, RATE_LIMIT_DEFS, allowedOriginsFromEnv, scopeMiddleware } from '@/middleware';
+import { DAV_FILES, isDavVolumePath } from './davFilesPlane';
 import type { ApiApp, ApiEnv } from '@/types/ApiContext';
 import { registerDavRoutes } from './routes/DavRoutes';
 import { registerVolumeRoutes } from './routes/VolumeRoutes';
@@ -15,18 +16,9 @@ import { registerUserProfileRoutes } from './routes/UserRoutes';
 import { DEPRECATION_HEADERS, DEPRECATION_HTML } from './deprecationNotice';
 
 /**
- * Request body ceiling for the whole worker: the DO device size.
- *
- * TODO(sdk): `hardening.maxBodyBytes` is one number for every path, defaulting to 1 MiB, but this worker takes JSON
- * (1 MiB, still capped by `BaseRoute.readJson`) and WebDAV `PUT`s up to `MAX_FILE_BYTES` (an env var, so not knowable
- * at construction). Proposed fix: accept `maxBodyBytes: number | ((c) => number)` or per-path rules.
- */
-const MAX_REQUEST_BODY_BYTES = 5 * 1024 * 1024 * 1024;
-
-/**
-The ceiling for the JSON endpoints, which chanfana validates by reading the whole body.
+The ceiling for a WebDAV file body: the DO device size. Every other path is capped at 1 MiB.
 */
-const MAX_JSON_BODY_BYTES = 1_048_576;
+const MAX_REQUEST_BODY_BYTES = 5 * 1024 * 1024 * 1024;
 
 class DurableDavWorker extends AbstractEntrypointWorker {
   protected readonly app: KitApiApp<Env, ApiEnv['Variables']>;
@@ -42,24 +34,23 @@ class DurableDavWorker extends AbstractEntrypointWorker {
       hardening: {
         // The family's JSON verbs plus WebDAV's: a verb the catch-all route knows still gets its DAV-flavoured 405.
         methods: [...new Set([...DEFAULT_ALLOWED_METHODS, ...SUPPORT_METHODS])],
-        maxBodyBytes: MAX_REQUEST_BODY_BYTES,
-        // TODO(sdk): both guards take path patterns that can only include, and `/user/volumes/:owner/:volume/files/*`
-        // is the session-authenticated browser DAV plane (XML bodies, cross-origin Router callers), so neither the
-        // JSON content-type guard nor the Origin guard can cover the rest of `/user/*` without rejecting it. Off
-        // here (as before the adoption); proposed fix: an `exclude` list on both policies.
-        contentType: { paths: [] },
-        origin: { paths: [] },
+        // JSON everywhere is capped at 1 MiB (chanfana reads the whole body); only the two DAV planes take file bytes.
+        maxBodyBytes: {
+          default: 1_048_576,
+          paths: [
+            { match: DAV_FILES, maxBytes: MAX_REQUEST_BODY_BYTES },
+            { match: isDavVolumePath, maxBytes: MAX_REQUEST_BODY_BYTES },
+          ],
+        },
+        // The DAV file plane carries XML and authenticates with DAV credentials, not ambient cookies, so neither CSRF
+        // guard applies to it. Every other `/user/*` path keeps both; a mutation without Origin/Referer is rejected.
+        contentType: { paths: ['/user/*'], exclude: [DAV_FILES] },
+        origin: { paths: ['/user/*'], exclude: [DAV_FILES], allowedOrigins: allowedOriginsFromEnv },
       },
-      // Both limiter slots stay local; see `rateLimitHooks`.
-      hooks: {
-        beforeAuth: [
-          scopeMiddleware,
-          { path: '/user/me/username', handler: bodyLimitGuard(MAX_JSON_BODY_BYTES) },
-          ...rateLimitHooks<ApiEnv>(),
-        ],
-      },
+      rateLimits: [...RATE_LIMIT_DEFS],
+      hooks: { beforeAuth: [scopeMiddleware] },
       auth: { '/user/*': MiddlewareHandlers.userAuthentication() },
-      routes: (app) => {
+      routes: (app, { hono }) => {
         const routes = app as unknown as ApiApp;
         routes.get('/health', (c) => c.json({ ok: true, service: 'durable-dav' }));
 
@@ -72,7 +63,7 @@ class DurableDavWorker extends AbstractEntrypointWorker {
         });
 
         registerVolumeRoutes(routes);
-        registerVolumeBrowserRoutes(routes);
+        registerVolumeBrowserRoutes(hono);
         registerCredentialRoutes(routes);
         registerReplicationRoutes(routes);
         registerUserProfileRoutes(routes);
@@ -80,7 +71,7 @@ class DurableDavWorker extends AbstractEntrypointWorker {
         // Volume paths always go to the DO. The SPA's HTML content negotiation is
         // gone, so a browser navigation to a collection gets the DO's own small
         // HTML listing while WebDAV clients keep the multistatus/file bodies.
-        registerDavRoutes(routes);
+        registerDavRoutes(hono);
       },
     });
   }
