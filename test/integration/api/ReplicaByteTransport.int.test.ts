@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeAll } from 'vitest';
-import { SELF, env } from 'cloudflare:test';
-import { setupIntegrationTest, ensureUser } from '../helpers/setup';
+import { env } from 'cloudflare:test';
+import { setupIntegrationTest, ensureUser, siteFetch } from '../helpers/setup';
 
 /**
  * Does a `ReadableStream` survive a Durable Object RPC boundary?
@@ -24,7 +24,7 @@ const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 let OWNER = 'streamowner';
 let auth: Record<string, string>;
-const api = (path: string, init: RequestInit = {}): Promise<Response> => SELF.fetch(`https://example.com${path}`, init);
+const api = (path: string, init: RequestInit = {}): Promise<Response> => siteFetch(`https://example.com${path}`, init);
 const dav = (inner: string, init: RequestInit = {}): Promise<Response> =>
   api(`/${OWNER}/${VOLUME}${inner}`, { ...init, headers: { ...auth, ...(init.headers as Record<string, string>) } });
 

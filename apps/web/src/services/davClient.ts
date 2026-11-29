@@ -1,5 +1,6 @@
 import type { DavEntry } from '../types';
-import { BackendError, extractErrorMessage, readDav } from '../lib/api';
+import { serviceErrorFromResponse } from '@rexezuge/web';
+import { readDav } from '../lib/api';
 import { parseMultistatus, stripSlashes } from '../lib/davXml';
 import { DEFAULT_PAGE_SIZE } from '../lib/davPage';
 
@@ -41,14 +42,8 @@ async function davFetch(url: string, init: RequestInit): Promise<Response> {
   const response = await fetch(url, init);
   if (response.status === 207) return response;
   if (!response.ok) {
-    const text = await response.text().catch(() => '');
-    // The shared parser rather than a second implementation. This one knew
-    // only the AWS `Exception` envelope, so a legacy `{error, message}` body
-    // from a WebDAV endpoint produced a raw JSON string as the error text and a
-    // `null` type — losing the specific localized wording that the rest of the
-    // SPA resolves. One error shape, parsed once.
-    const { message, type } = extractErrorMessage(text, response.status);
-    throw new BackendError(message, type, response.status);
+    // The shared parser, so a legacy `{error, message}` body keeps its localized wording.
+    throw await serviceErrorFromResponse(response);
   }
   // Callers of the mutating helpers discard the response entirely. An unread
   // body holds the connection open, so a multi-file upload plus MKCOL/DELETE/

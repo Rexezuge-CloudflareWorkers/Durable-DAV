@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeAll } from 'vitest';
-import { SELF, env } from 'cloudflare:test';
-import { setupIntegrationTest, ensureUser } from '../helpers/setup';
+import { env } from 'cloudflare:test';
+import { setupIntegrationTest, ensureUser, siteFetch } from '../helpers/setup';
 import { ROUTER_REPO_URL } from '../../../apps/api/src/workers/deprecationNotice';
 
 /**
@@ -17,7 +17,7 @@ const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 let OWNER = 'deprecuser';
 
-const api = (path: string, init: RequestInit = {}): Promise<Response> => SELF.fetch(`https://example.com${path}`, init);
+const api = (path: string, init: RequestInit = {}): Promise<Response> => siteFetch(`https://example.com${path}`, init);
 
 beforeAll(async () => {
   const testEnv = env as unknown as TestEnv;

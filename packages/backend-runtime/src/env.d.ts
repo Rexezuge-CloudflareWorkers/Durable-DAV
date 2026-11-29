@@ -16,6 +16,10 @@ declare global {
     POLICY_AUD?: string;
     TEAM_DOMAIN?: string;
     SITE_URL?: string;
+    /**
+    Comma-separated exact origins allowed to make cross-origin `/user/*` mutations (the Router's origin).
+    */
+    ALLOWED_ORIGINS?: string;
     MAX_VOLUMES_PER_USER?: string;
     MAX_CREDENTIALS_PER_VOLUME?: string;
     DEFAULT_CREDENTIAL_EXPIRY_DAYS?: string;

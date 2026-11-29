@@ -12,6 +12,8 @@ const BACKEND_TYPE_TO_I18N_KEY: Record<string, string> = {
   RateLimited: 'errors.backend.rateLimited',
   MethodNotAllowed: 'errors.backend.methodNotAllowed',
   DatabaseError: 'errors.backend.databaseError',
+  // The kit client types a 503 by its status class, so a retryable `DatabaseError` arrives as this.
+  ServiceUnavailable: 'errors.backend.databaseError',
   InternalServerError: 'errors.backend.internalError',
 };
 
@@ -25,6 +27,7 @@ const BACKEND_TYPE_TO_FALLBACK: Record<string, string> = {
   RateLimited: 'Too Many Requests. Try Again Later.',
   MethodNotAllowed: 'Method Not Allowed.',
   DatabaseError: 'Service Temporarily Unavailable.',
+  ServiceUnavailable: 'Service Temporarily Unavailable.',
   InternalServerError: 'Internal Server Error.',
 };
 
@@ -56,7 +59,7 @@ const FULL_STOP = 46;
  *
  * It is appended, never substituted. The previous shape returned the mapped
  * string and discarded `error.message` entirely, which made the whole of
- * `extractErrorMessage` — the AWS-envelope parsing, the legacy shape, the
+ * the kit error decoder — the AWS-envelope parsing, the legacy shape, the
  * 500-char truncation — unobservable at 13 of its 15 call sites. The visible
  * cost: `Conflict` is one word and `PayloadTooLarge` is two, so a duplicate
  * bucket name, the 10-credentials-per-bucket cap, the 100-bucket cap, and the

@@ -92,6 +92,11 @@
     // An unrecognized value floors at `info` rather than failing a request.
     "LOG_LEVEL": "info",
     "SITE_URL": "",
+    // Comma-separated EXACT origins (https://router.example.com; no wildcards, no paths) that may make cross-origin
+    // /user/* mutations, i.e. Durable-DAV-Router's origin. Empty = only this Worker's own origin. The Origin guard
+    // covers all of /user/* except the DAV file plane (/user/volumes/:owner/:volume/files/*); a mutation carrying
+    // neither Origin nor Referer is rejected. A server-to-server caller must send `Origin: <its origin>` and be listed.
+    "ALLOWED_ORIGINS": "",
     "POLICY_AUD": "",
     "TEAM_DOMAIN": "",
     "MAX_VOLUMES_PER_USER": "100",

@@ -106,11 +106,13 @@ class BrowserVolumeRoute extends VolumeScopedRoute {
   }
 }
 
+/**
+ * `app` is the raw Hono instance: this is the DAV file plane, which uses verbs chanfana's router cannot register.
+ */
 function registerVolumeBrowserRoutes(app: App): void {
   const handler = new BrowserVolumeRoute();
-  const methods = [...SUPPORT_METHODS] as never[];
-  app.on(methods, '/user/volumes/:owner/:volume/files', (c) => handler.handle(c));
-  app.on(methods, '/user/volumes/:owner/:volume/files/*', (c) => handler.handle(c));
+  app.on([...SUPPORT_METHODS], '/user/volumes/:owner/:volume/files', (c) => handler.handle(c));
+  app.on([...SUPPORT_METHODS], '/user/volumes/:owner/:volume/files/*', (c) => handler.handle(c));
 }
 
 export { registerVolumeBrowserRoutes, innerFromPath };

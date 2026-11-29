@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { env, SELF } from 'cloudflare:test';
+import { env } from 'cloudflare:test';
+import { siteFetch } from '../helpers/setup';
 import { UserIdentityService } from '@durable-dav/backend-services/identity';
 import { applyMigrations, migrationFileNames } from '../helpers/migrations';
 
@@ -426,7 +427,7 @@ describe('the API authorizes id-keyed access after an address change', () => {
   const VOLUME = 'after-change';
 
   function api(path: string, init?: RequestInit): Promise<Response> {
-    return SELF.fetch(`https://example.com${path}`, init);
+    return siteFetch(`https://example.com${path}`, init);
   }
 
   function json(init?: RequestInit): RequestInit {

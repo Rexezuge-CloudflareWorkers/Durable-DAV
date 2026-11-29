@@ -1,14 +1,17 @@
 import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { readCappedBody } from '@durable-dav/webdav';
-import { CATALOG, ServiceError, DatabaseError, DefaultInternalServerError } from '@rexezuge/errors';
+import { CATALOG, DefaultInternalServerError, ServiceError } from '@rexezuge/errors';
+import { mapError } from '@rexezuge/http';
 import type { ApiContext } from '@/types/ApiContext';
 import { getLocalizedStrings } from '@rexezuge/i18n';
-import { ErrorSanitizationUtil, canonicalizeLanguageTag } from '@rexezuge/shared';
+import { canonicalizeLanguageTag } from '@rexezuge/shared';
 import { createRequestScope } from '@durable-dav/backend-services/composition';
-import { getRequestScope, asScopedContext } from '@rexezuge/runtime';
+import { getRequestScope, asScopedContext, createLogger } from '@rexezuge/runtime';
 
 type HonoContext = ApiContext;
+
+const logger = createLogger('route', 'Rexezuge-CloudflareWorkers/Durable-DAV');
 
 /**
 Largest JSON request body the API accepts.
@@ -126,38 +129,30 @@ abstract class BaseRoute {
     return read.malformed ? this.jsonError(c, 'Invalid JSON body', 400) : null;
   }
 
+  /**
+   * The route-level error boundary: the kit's decision table (typed errors keep their status, a retryable
+   * `DatabaseError` is a 503, a 5xx never echoes its message, an untyped throw is a masked 500).
+   *
+   * The one local part is the wording of the masked 500, which is localized from `Accept-Language`.
+   */
   public static toErrorResponse(c: HonoContext, error: unknown): Response {
-    if (error instanceof DatabaseError) {
-      console.error('Caught database error during execution:', ErrorSanitizationUtil.sanitizeErrorForLogging(error));
-      // `retryable` is the only distinction between "try again" and "this will
-      // keep failing", and nothing consulted it: every `DatabaseError` answered
-      // 500. `DavAuth` already answers 503 for the same type, so this aligns the
-      // JSON plane with the DAV plane instead of leaving a retryable outage
-      // indistinguishable from a permanent one.
-      return Response.json({ Exception: { Type: error.type, Message: error.message } }, { status: error.retryable ? 503 : error.status });
+    const mapped = mapError(error);
+    if (mapped.status >= 500) {
+      logger.error('Route failed', error);
+    } else {
+      logger.warn(`Responding with ${mapped.error.type}`, error);
     }
-    if (error instanceof ServiceError) {
-      const code = error.status;
-      const body = { Exception: { Type: error.type, Message: error.message } };
-      if (code < 500) {
-        console.warn(`Responding with ${error.type}:`, ErrorSanitizationUtil.sanitizeErrorForLogging(error));
-      } else {
-        console.error('Caught service error during execution:', ErrorSanitizationUtil.sanitizeErrorForLogging(error));
-      }
-      return Response.json(body, { status: code });
-    }
-    // Untyped errors are masked as 500; log the cause server-side only.
-    console.error('Unhandled route error', ErrorSanitizationUtil.sanitizeErrorForLogging(error));
-    const locale = this.resolveLocale(c);
-    const strings = getLocalizedStrings(locale);
+    // The kit names an untyped throw `InternalError` (`INTERNAL_ERROR_TYPE`); this API's clients read the catalog's
+    // `InternalServerError` for the same 500, so an untyped throw is pinned to that wire value explicitly.
+    const untyped = !(error instanceof ServiceError) && mapped.status === 500;
     return Response.json(
       {
         Exception: {
-          Type: DefaultInternalServerError.type,
-          Message: strings.common.internalError,
+          Type: untyped ? DefaultInternalServerError.type : mapped.error.type,
+          Message: untyped ? getLocalizedStrings(this.resolveLocale(c)).common.internalError : mapped.body.Exception.Message,
         },
       },
-      { status: 500 },
+      { status: mapped.status, headers: mapped.headers },
     );
   }
 

@@ -26,4 +26,5 @@ import { sensitivePaths as buildSensitivePaths } from '@rexezuge/http';
  */
 const isSensitiveJsonPath: (pathname: string) => boolean = buildSensitivePaths('/user/');
 export { isSensitiveJsonPath };
+export { allowedOriginsFromEnv, parseAllowedOrigins } from './allowedOrigins';
 export { davAuthForVolume, unauthorizedDav } from './DavAuth';

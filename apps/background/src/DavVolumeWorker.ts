@@ -18,6 +18,9 @@ import { handleDelete, handleMkcol, handlePut } from './dav/methods/WriteMethods
 import { handlePropfind, handleProppatch } from './dav/methods/PropMethods';
 import { handleCopy, handleMove } from './dav/methods/CopyMoveMethods';
 import { handleLock, handleUnlock } from './dav/methods/LockMethods';
+import { createLogger } from '@rexezuge/runtime';
+
+const logger = createLogger('dav-volume', 'Rexezuge-CloudflareWorkers/Durable-DAV');
 
 /**
  * Facade over one WebDAV volume.
@@ -68,7 +71,7 @@ class DavVolumeWorker extends DurableObject<Env> {
       setDofsDeviceSize(this.dofs, this.config.getDoDeviceBytes());
       this.sizeEnsured = true;
     } catch (error) {
-      console.error('dofs device size could not be applied; volume quota may be unenforced', {
+      logger.error('dofs device size could not be applied; volume quota may be unenforced', {
         error: ErrorSanitizationUtil.stackForLog(error),
       });
     }
@@ -114,7 +117,7 @@ class DavVolumeWorker extends DurableObject<Env> {
       this.ensureSize();
       return await this.dispatch(request);
     } catch (error) {
-      console.error('DavVolumeWorker request failed', {
+      logger.error('DavVolumeWorker request failed', {
         method: request.method,
         url: request.url,
         error: ErrorSanitizationUtil.stackForLog(error),

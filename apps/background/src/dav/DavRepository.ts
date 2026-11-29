@@ -7,6 +7,9 @@ import { hrefOf } from './DavContext';
 import { DavLockGuard } from './DavLockGuard';
 import { lockDetailsFromRow } from './lockRows';
 import { DavReadPolicy, type StatResult } from './davReadPolicy';
+import { createLogger } from '@rexezuge/runtime';
+
+const logger = createLogger('dav-repository', 'Rexezuge-CloudflareWorkers/Durable-DAV');
 
 // Repository over dofs + DO SQLite (why: the DO previously inlined every
 // `dav_nodes/props/locks` statement, duplicating `dav-store/meta.ts` and
@@ -140,7 +143,7 @@ class DavRepository {
     } catch (error) {
       // Surfaced, not swallowed: a client that cannot see the real lock state
       // will attempt a write and be refused, which is worse than a 500.
-      console.error('nodeInfo lock lookup failed', {
+      logger.error('nodeInfo lock lookup failed', {
         path: innerPath,
         error: ErrorSanitizationUtil.stackForLog(error),
       });

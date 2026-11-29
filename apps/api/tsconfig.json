@@ -1,18 +1,6 @@
 {
+  "extends": "@rexezuge/tooling/tsconfig/worker.json",
   "compilerOptions": {
-    "target": "ES2022",
-    "lib": ["ES2022", "DOM"],
-    "module": "ES2022",
-    "moduleResolution": "Bundler",
-    "resolveJsonModule": true,
-    "allowJs": false,
-    "checkJs": false,
-    "noEmit": true,
-    "isolatedModules": true,
-    "allowSyntheticDefaultImports": true,
-    "forceConsistentCasingInFileNames": true,
-    "strict": true,
-    "skipLibCheck": true,
     "paths": {
       "@/*": ["./src/*"],
       "@durable-dav/background": ["../../apps/background/src"],
@@ -25,6 +13,7 @@
       "@durable-dav/backend-runtime/*": ["../../packages/backend-runtime/src/*"],
       "@durable-dav/backend-services": ["../../packages/backend-services/src"],
       "@durable-dav/backend-services/*": ["../../packages/backend-services/src/*"],
+      "@durable-dav/contracts": ["../../packages/contracts/src"],
       "@durable-dav/webdav": ["../../packages/webdav/src"],
       "@durable-dav/webdav/*": ["../../packages/webdav/src/*"],
       "@durable-dav/dav-store": ["../../packages/dav-store/src"],

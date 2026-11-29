@@ -7,9 +7,13 @@ import type { DavHrefPrefixMode } from '@durable-dav/shared/constants';
 import { readDavHrefPrefixMode } from '@durable-dav/shared/constants';
 import { ErrorSanitizationUtil } from '@rexezuge/shared';
 import { DatabaseError } from '@rexezuge/errors';
+import type { ApiEnv } from '../types/ApiContext';
 import { BaseRoute } from '../endpoints/IBaseRoute';
+import { createLogger } from '@rexezuge/runtime';
 
-type RequestContext = Context<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string; AuthenticatedUserId?: string } }>;
+const logger = createLogger('dav-auth', 'Rexezuge-CloudflareWorkers/Durable-DAV');
+
+type RequestContext = Context<ApiEnv>;
 
 function getScope(c: RequestContext): ReturnType<typeof BaseRoute.getScope> {
   return BaseRoute.getScope(c);
@@ -229,7 +233,7 @@ async function davAuthForVolumeInner(
     // that made a legacy credential the most likely to blow the CPU budget.
     if (needsRehash && upgradedHash) {
       await credentialDAO.updatePasswordHash(credential.credentialId, upgradedHash).catch((error: unknown) => {
-        console.error('credential rehash failed; credential stays on the legacy digest', {
+        logger.error('credential rehash failed; credential stays on the legacy digest', {
           credentialId: credential.credentialId,
           error: ErrorSanitizationUtil.stackForLog(error),
         });

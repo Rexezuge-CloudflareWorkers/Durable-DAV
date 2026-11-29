@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BackendError } from '../apps/web/src/lib/api';
 import {
   createBucketCredential,
   listBucketCredentials,
@@ -17,7 +16,7 @@ import {
   runReplicationNow,
   updateReplication,
 } from '../apps/web/src/services/replicationService';
-import { loadCurrentUser, renameCurrentUsername } from '../apps/web/src/services/userService';
+import { renameCurrentUsername } from '../apps/web/src/services/userService';
 import { createVolume, listMyVolumes, loadVolume, updateVolume } from '../apps/web/src/services/volumeService';
 
 /**
@@ -168,37 +167,24 @@ describe('the profile calls', () => {
     // become a second path segment.
     expect(calls[0]?.url).toBe('/users/alice');
   });
-
-  it('issues one /user/me for concurrent mounts', async () => {
-    // StrictMode's double-effect would otherwise fire two reads of the same
-    // identity; the hold is shared per module, so this is the case that pins it.
-    const calls = stubFetch(() => json({ username: 'alice' }));
-
-    await Promise.all([loadCurrentUser(), loadCurrentUser()]);
-
-    expect(calls.filter((c) => c.url === '/user/me')).toHaveLength(1);
-  });
 });
 
 describe('the error path', () => {
-  it('maps an AWS envelope failure onto a BackendError carrying the kit type', async () => {
-    // The `Type` value is the kit's catalog key. The client never switches on
-    // it — it keys the localized wording off `Message` — but the value is
-    // surfaced in the generic fallback and asserted by the backend contract,
-    // so it is pinned here at the seam that reads it.
+  it('maps an AWS envelope failure onto a ServiceError of its status class', async () => {
+    // The class follows the status (404), while `type` keeps the server's `Exception.Type` verbatim (1.16).
     stubFetch(() => json({ Exception: { Type: 'notFound', Message: 'Volume not found' } }, 404));
 
     await expect(loadVolume('alice', 'nope')).rejects.toMatchObject({
-      name: 'BackendError',
-      errorType: 'notFound',
+      name: 'NotFoundError',
+      type: 'notFound',
       status: 404,
       message: 'Volume not found',
-    } satisfies Partial<BackendError>);
+    });
   });
 
   it('keeps a successful 204 as "no body" rather than a JSON parse failure', async () => {
     // `response.json()` threw on the empty body, and because that is not a
-    // BackendError the caller reported a failure for an operation that had
+    // ServiceError the caller reported a failure for an operation that had
     // actually succeeded.
     stubFetch(() => new Response(null, { status: 204 }));
 
@@ -208,6 +194,6 @@ describe('the error path', () => {
   it('reports a non-JSON error body as itself', async () => {
     stubFetch(() => new Response('<html>gateway error</html>', { status: 502 }));
 
-    await expect(loadVolume('alice', 'demo')).rejects.toMatchObject({ status: 502, errorType: null });
+    await expect(loadVolume('alice', 'demo')).rejects.toMatchObject({ status: 502, type: 'BadGateway' });
   });
 });

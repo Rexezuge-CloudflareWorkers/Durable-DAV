@@ -1,4 +1,21 @@
+import { SELF } from 'cloudflare:test';
 import { applyMigrations } from './migrations';
+
+/**
+The origin a browser on the Worker's own site sends (`SITE_URL` in `wrangler.test.jsonc`).
+*/
+export const SITE_ORIGIN = 'https://example.com';
+
+/**
+ * `SELF.fetch` as a same-origin browser caller: `/user/*` mutations carry `Origin` (the kit's origin guard rejects a
+ * mutation with neither `Origin` nor `Referer`). An explicit `Origin` header on the request wins, so the guard tests
+ * can still send a foreign or no origin.
+ */
+export function siteFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers);
+  if (!headers.has('Origin')) headers.set('Origin', SITE_ORIGIN);
+  return SELF.fetch(url, { ...init, headers });
+}
 
 /**
  * Shared setup for Durable-DAV integration tests (real D1 via `SELF.fetch`).

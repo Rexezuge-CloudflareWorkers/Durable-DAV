@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { SELF, env } from 'cloudflare:test';
-import { setupIntegrationTest, ensureUser, seedVolume } from '../helpers/setup';
+import { env } from 'cloudflare:test';
+import { setupIntegrationTest, ensureUser, seedVolume, siteFetch } from '../helpers/setup';
 
 /**
  * Read-only bucket credentials over the real worker.
@@ -35,7 +35,7 @@ beforeAll(async () => {
   await ensureUser(testEnv.DB, EMAIL, OWNER);
   const row = await testEnv.DB.prepare('SELECT username FROM users WHERE email = ?').bind(EMAIL).first<{ username: string | null }>();
   ownerHandle = row?.username ?? OWNER;
-  const created = await SELF.fetch('https://example.com/user/volumes', {
+  const created = await siteFetch('https://example.com/user/volumes', {
     method: 'POST',
     headers: JSON_HEADERS,
     body: JSON.stringify({ owner: ownerHandle, name: VOLUME }),
@@ -48,7 +48,7 @@ async function mintCredential(
   name: string,
   readOnly?: boolean,
 ): Promise<{ username: string; password: string; credentialId: string; readOnly: boolean }> {
-  const res = await SELF.fetch(`https://example.com/user/volumes/${ownerHandle}/${VOLUME}/credentials`, {
+  const res = await siteFetch(`https://example.com/user/volumes/${ownerHandle}/${VOLUME}/credentials`, {
     method: 'POST',
     headers: JSON_HEADERS,
     body: JSON.stringify(readOnly === undefined ? { name } : { name, readOnly }),
@@ -58,7 +58,7 @@ async function mintCredential(
 }
 
 function setReadOnly(credentialId: string, body: unknown): Promise<Response> {
-  return SELF.fetch(`https://example.com/user/volumes/${ownerHandle}/${VOLUME}/credentials/${credentialId}`, {
+  return siteFetch(`https://example.com/user/volumes/${ownerHandle}/${VOLUME}/credentials/${credentialId}`, {
     method: 'PATCH',
     headers: JSON_HEADERS,
     body: JSON.stringify(body),
@@ -72,7 +72,7 @@ function dav(
   cred: { username: string; password: string },
   options: { path?: string; body?: string; headers?: Record<string, string> } = {},
 ): Promise<Response> {
-  return SELF.fetch(`https://example.com/${ownerHandle}/${VOLUME}/${options.path ?? 'notes.txt'}`, {
+  return siteFetch(`https://example.com/${ownerHandle}/${VOLUME}/${options.path ?? 'notes.txt'}`, {
     method,
     headers: { Authorization: basic(cred.username, cred.password), ...options.headers },
     body: options.body,
@@ -150,7 +150,7 @@ describe('read-only credentials over the real DAV plane', () => {
   it('lists the flag so the settings tab can render it', async () => {
     const readonly = await mintCredential('ro-list-true', true);
     const full = await mintCredential('ro-list-false');
-    const res = await SELF.fetch(`https://example.com/user/volumes/${ownerHandle}/${VOLUME}/credentials`, { method: 'GET' });
+    const res = await siteFetch(`https://example.com/user/volumes/${ownerHandle}/${VOLUME}/credentials`, { method: 'GET' });
     expect(res.status).toBe(200);
     const body = (await res.json()) as { credentials: Array<{ credentialId: string; readOnly: boolean }> };
     const flags = new Map(body.credentials.map((c) => [c.credentialId, c.readOnly]));
@@ -160,7 +160,7 @@ describe('read-only credentials over the real DAV plane', () => {
 
   it('rejects a non-boolean flag instead of quietly granting writes', async () => {
     for (const bad of ['true', 1, 'yes']) {
-      const res = await SELF.fetch(`https://example.com/user/volumes/${ownerHandle}/${VOLUME}/credentials`, {
+      const res = await siteFetch(`https://example.com/user/volumes/${ownerHandle}/${VOLUME}/credentials`, {
         method: 'POST',
         headers: JSON_HEADERS,
         body: JSON.stringify({ name: `ro-bad-${String(bad)}`, readOnly: bad }),
@@ -180,7 +180,7 @@ describe('read-only credentials over the real DAV plane', () => {
   });
 
   it('404s a flip against a bucket that does not exist', async () => {
-    const res = await SELF.fetch('https://example.com/user/volumes/nosuchowner/nosuchvol/credentials/cred-1', {
+    const res = await siteFetch('https://example.com/user/volumes/nosuchowner/nosuchvol/credentials/cred-1', {
       method: 'PATCH',
       headers: JSON_HEADERS,
       body: JSON.stringify({ readOnly: true }),
@@ -197,7 +197,7 @@ describe('read-only credentials over the real DAV plane', () => {
     await ensureUser(testEnv.DB, 'stranger@example.com', 'stranger');
     await seedVolume(testEnv.DB, { ownerEmail: 'stranger@example.com', owner: 'stranger', name: 'theirs' });
 
-    const res = await SELF.fetch('https://example.com/user/volumes/stranger/theirs/credentials/cred-1', {
+    const res = await siteFetch('https://example.com/user/volumes/stranger/theirs/credentials/cred-1', {
       method: 'PATCH',
       headers: JSON_HEADERS,
       body: JSON.stringify({ readOnly: true }),

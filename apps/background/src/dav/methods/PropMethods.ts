@@ -28,13 +28,16 @@ import { pagingHeaders, readPagingHeaders, resolvePaging } from '../PropfindPagi
 import type { DavPaging } from '../PropfindPaging';
 import type { DavLockGuard } from '../DavLockGuard';
 import type { DavRepository } from '../DavRepository';
+import { createLogger } from '@rexezuge/runtime';
+
+const logger = createLogger('prop-methods', 'Rexezuge-CloudflareWorkers/Durable-DAV');
 
 /**
  * Log a dead-property write failure instead of discarding it. A swallowed
  * error here produced a `200 OK` the client could not distinguish from success.
  */
 function logPropWriteFailure(innerPath: string, property: DeadProperty, error: unknown): void {
-  console.error('PROPPATCH write failed', {
+  logger.error('PROPPATCH write failed', {
     path: innerPath,
     namespaceURI: property.namespaceURI,
     localName: property.localName,

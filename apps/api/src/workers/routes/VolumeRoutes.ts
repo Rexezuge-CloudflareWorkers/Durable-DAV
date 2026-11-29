@@ -9,6 +9,9 @@ import { getVolumeStub } from '../doStubs';
 import { getCachedVolumeList, invalidateVolumeCaches, invalidateVolumeListCache, putCachedVolumeList } from './DavReadCache';
 import { VolumeScopedRoute, requireUser, withErrorMapping } from './VolumeScopedRoute';
 import type { VolumeRequestContext } from './VolumeScopedRoute';
+import { createLogger } from '@rexezuge/runtime';
+
+const logger = createLogger('volumes', 'Rexezuge-CloudflareWorkers/Durable-DAV');
 
 type App = ApiApp;
 
@@ -110,7 +113,7 @@ async function listOwnedVolumes(
       // Fall through to the address path. Logged because a genuine D1 failure
       // is indistinguishable here from the intended pre-0004 case, and a
       // silently-wrong volume list is hard to notice from the outside.
-      console.warn('id-keyed volume list failed; falling back to the address path', {
+      logger.warn('id-keyed volume list failed; falling back to the address path', {
         userId,
         error: ErrorSanitizationUtil.stackForLog(error),
       });
@@ -180,7 +183,7 @@ class DeleteVolume extends VolumeScopedRoute {
       await getVolumeStub(c.env, row.owner, row.name).deleteVolume();
     } catch (error) {
       doCleanupFailed = true;
-      console.error('Volume DO cleanup failed after D1 delete', {
+      logger.error('Volume DO cleanup failed after D1 delete', {
         owner: row.owner,
         volume: row.name,
         error: ErrorSanitizationUtil.stackForLog(error),

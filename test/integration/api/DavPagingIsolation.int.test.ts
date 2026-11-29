@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeAll } from 'vitest';
-import { SELF, env } from 'cloudflare:test';
-import { setupIntegrationTest, ensureUser } from '../helpers/setup';
+import { env } from 'cloudflare:test';
+import { setupIntegrationTest, ensureUser, siteFetch } from '../helpers/setup';
 import { parseMultistatus } from '../../../apps/web/src/lib/davXml';
 
 /**
@@ -36,7 +36,7 @@ const basic = (username: string, password: string): string => `Basic ${btoa(`${u
 const dav = (innerPath = ''): string => `https://example.com/${ownerHandle}/${VOLUME}${innerPath === '' ? '/' : `/${innerPath}`}`;
 
 async function propfind(path: string, headers: Record<string, string>): Promise<Response> {
-  return SELF.fetch(path, {
+  return siteFetch(path, {
     method: 'PROPFIND',
     headers: {
       Authorization: basic(credential.username, credential.password),
@@ -67,13 +67,13 @@ beforeAll(async () => {
   const row = await testEnv.DB.prepare('SELECT username FROM users WHERE email = ?').bind(EMAIL).first<{ username: string | null }>();
   ownerHandle = row?.username ?? 'paginguser';
 
-  await SELF.fetch('https://example.com/user/volumes', {
+  await siteFetch('https://example.com/user/volumes', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ owner: ownerHandle, name: VOLUME }),
   });
 
-  const minted = await SELF.fetch(`https://example.com/user/volumes/${ownerHandle}/${VOLUME}/credentials`, {
+  const minted = await siteFetch(`https://example.com/user/volumes/${ownerHandle}/${VOLUME}/credentials`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name: 'paging-probe' }),
@@ -81,7 +81,7 @@ beforeAll(async () => {
   credential = (await minted.json()) as { username: string; password: string };
 
   for (let i = 0; i < ENTRY_COUNT; i++) {
-    const put = await SELF.fetch(dav(`file-${i}.txt`), {
+    const put = await siteFetch(dav(`file-${i}.txt`), {
       method: 'PUT',
       headers: { Authorization: basic(credential.username, credential.password), 'Content-Type': 'text/plain' },
       body: `entry ${i}`,

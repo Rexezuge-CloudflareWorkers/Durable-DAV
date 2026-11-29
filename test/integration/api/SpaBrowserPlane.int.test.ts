@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeAll } from 'vitest';
-import { SELF, env } from 'cloudflare:test';
-import { setupIntegrationTest, ensureUser } from '../helpers/setup';
+import { env } from 'cloudflare:test';
+import { setupIntegrationTest, ensureUser, siteFetch } from '../helpers/setup';
 import { parseMultistatus } from '../../../apps/web/src/lib/davXml';
 
 /**
@@ -41,7 +41,7 @@ Volume base as it appears in `DAV:href` (RFC 4918 §8.3).
 */
 let DAV_BASE = `/${OWNER}/${VOLUME}`;
 
-const api = (path: string, init: RequestInit = {}): Promise<Response> => SELF.fetch(`https://example.com${path}`, init);
+const api = (path: string, init: RequestInit = {}): Promise<Response> => siteFetch(`https://example.com${path}`, init);
 
 /**
 Browser-plane path for a volume-relative path (`''` is the volume root).
