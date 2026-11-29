@@ -1,0 +1,40 @@
+{
+  "$schema": "./node_modules/@rexezuge/tooling/schema/manifest.schema.json",
+  "name": "durable-dav",
+  "scope": "@durable-dav",
+  "features": {
+    // The SPA is soft-deprecated (Durable-DAV-Router is the supported UI) but its build and shell are retained and deployed to Pages.
+    "web": { "pages": true, "spaShell": true },
+    "d1": { "binding": "DB", "database": "durable-dav-db" },
+    // The one namespace the worker owns: the DAV read cache.
+    "kv": { "bindings": ["CACHE"], "namespaceNames": { "CACHE": "durable-dav-cache" } },
+    "background": true,
+    "durableObjects": ["DavVolumeWorker", "CronTasksWorker", "CredentialVerifierDO"],
+  },
+  "layers": [
+    { "name": "shared", "dir": "packages/shared", "mayImport": [] },
+    { "name": "webdav", "dir": "packages/webdav", "mayImport": [] },
+    { "name": "backend-runtime", "dir": "packages/backend-runtime", "mayImport": ["shared"] },
+    { "name": "backend-data", "dir": "packages/backend-data", "mayImport": ["shared"] },
+    { "name": "dav-store", "dir": "packages/dav-store", "mayImport": ["shared", "webdav"] },
+    { "name": "backend-services", "dir": "packages/backend-services", "mayImport": ["shared", "backend-runtime", "backend-data", "webdav"] },
+    {
+      "name": "background",
+      "dir": "apps/background",
+      "mayImport": ["shared", "backend-runtime", "backend-data", "backend-services", "webdav", "dav-store"],
+    },
+    // apps/api serves the HTTP surface: no dav-store (the DO owns storage), and the DAOs are reachable as types only.
+    {
+      "name": "api",
+      "dir": "apps/api",
+      "mayImport": ["shared", "backend-runtime", "backend-services", "background", "webdav"],
+      "typeOnly": ["backend-data"],
+      "http": true,
+    },
+    { "name": "web", "dir": "apps/web", "mayImport": [], "browser": true },
+  ],
+  "quality": {
+    // The repo's current floor, never lowered: 60/57/61/61.
+    "coverage": { "lines": 61, "branches": 57, "functions": 61, "statements": 60 },
+  },
+}

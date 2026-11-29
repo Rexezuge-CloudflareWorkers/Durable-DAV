@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "migrations": [
+    {
+      "name": "0001_init.sql",
+      "sha256": "8ac8587e99aff136c1e7a890d5e7aa64717974adcc0f44e45958997f269d381e"
+    },
+    {
+      "name": "0002_bucket_credentials.sql",
+      "sha256": "f9c971935ec80265570f553808e1e6a9107fd357145809fd84cb2dea1c68ab0a"
+    },
+    {
+      "name": "0003_href_prefix_mode.sql",
+      "sha256": "d55cdcbeef743b33e9aa872038b837c202f84997e2f86c0613452bf868e7cc4a"
+    },
+    {
+      "name": "0004_user_identity.sql",
+      "sha256": "56aefc6c25ad8309bc2092fcb71ebe87946e8f4e1e094ccabc34b252eb095971"
+    },
+    {
+      "name": "0005_read_only_credentials.sql",
+      "sha256": "541f404bbbeec16b6b3a9841a18c1bc908ccc98b487ca508b52f8b9dbc86b566"
+    },
+    {
+      "name": "0006_replication.sql",
+      "sha256": "e37dd14a88ef54f0fa1929c2bc6b9b08289c863209d240559bcc9ea1b780d63a"
+    },
+    {
+      "name": "0007_replication_pull_only.sql",
+      "sha256": "e2a5133062e307848a936081832167c76b9ee180cced0836cbeeca34dda1e24e"
+    },
+    {
+      "name": "0008_server_credentials.sql",
+      "sha256": "1ba49f9aa192a5e39e36c2eab9d6f2c9678420c83df54cb782c7427e08bddcbf"
+    }
+  ]
+}
