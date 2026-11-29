@@ -7,6 +7,7 @@ import { invalidateVolumeCaches, invalidatesReadCache } from './DavReadCache';
 import { resolveDestination } from './davDestination';
 import { readPageParams, stripPageParams } from './davPageParams';
 import { applyDavForwardHeaders } from './davForwardHeaders';
+import { onDavMethods } from './davMethods';
 import { VolumeScopedRoute } from './VolumeScopedRoute';
 import type { VolumeRequestContext } from './VolumeScopedRoute';
 
@@ -108,9 +109,8 @@ class BrowserVolumeRoute extends VolumeScopedRoute {
 
 function registerVolumeBrowserRoutes(app: App): void {
   const handler = new BrowserVolumeRoute();
-  const methods = [...SUPPORT_METHODS] as never[];
-  app.on(methods, '/user/volumes/:owner/:volume/files', (c) => handler.handle(c));
-  app.on(methods, '/user/volumes/:owner/:volume/files/*', (c) => handler.handle(c));
+  onDavMethods(app, '/user/volumes/:owner/:volume/files', (c) => handler.handle(c));
+  onDavMethods(app, '/user/volumes/:owner/:volume/files/*', (c) => handler.handle(c));
 }
 
 export { registerVolumeBrowserRoutes, innerFromPath };

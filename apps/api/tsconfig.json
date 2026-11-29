@@ -13,6 +13,7 @@
       "@durable-dav/backend-runtime/*": ["../../packages/backend-runtime/src/*"],
       "@durable-dav/backend-services": ["../../packages/backend-services/src"],
       "@durable-dav/backend-services/*": ["../../packages/backend-services/src/*"],
+      "@durable-dav/contracts": ["../../packages/contracts/src"],
       "@durable-dav/webdav": ["../../packages/webdav/src"],
       "@durable-dav/webdav/*": ["../../packages/webdav/src/*"],
       "@durable-dav/dav-store": ["../../packages/dav-store/src"],

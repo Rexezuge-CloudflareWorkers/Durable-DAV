@@ -13,6 +13,7 @@
     "@durable-dav/background": "workspace:*",
     "@durable-dav/shared": "workspace:*",
     "@durable-dav/webdav": "workspace:*",
+    "@durable-dav/contracts": "workspace:*",
     "@rexezuge/d1": "catalog:",
     "@rexezuge/errors": "catalog:",
     "@rexezuge/http": "catalog:",

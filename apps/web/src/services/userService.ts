@@ -1,10 +1,10 @@
 import type { CurrentUser } from '../types';
-import { apiGet, apiPatch } from '../lib/api';
+import { userApi } from '../lib/api';
 
 export async function renameCurrentUsername(username: string): Promise<CurrentUser> {
-  return apiPatch<CurrentUser>('/user/me/username', { username });
+  return userApi.renameUsername({ body: { username } });
 }
 
 export async function loadCurrentUser(): Promise<CurrentUser> {
-  return apiGet<CurrentUser>('/user/me');
+  return userApi.me();
 }

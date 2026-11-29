@@ -1,5 +1,6 @@
 import { ServiceError } from '@rexezuge/errors';
-import { HttpStatusError, createApiClient } from '@rexezuge/web';
+import { userContract } from '@durable-dav/contracts';
+import { HttpStatusError, createApiClient, createContractClient } from '@rexezuge/web';
 import type { QueryParams } from '@rexezuge/web';
 
 /**
@@ -11,6 +12,11 @@ import type { QueryParams } from '@rexezuge/web';
  * `SyntaxError`. Bookmarks are off: this worker opens no D1 session per request.
  */
 const apiClient = createApiClient((input, init) => fetch(input, init), { bookmarks: false });
+
+/**
+The account endpoints, typed from the shared contract, over the same client (so errors are the same `ServiceError`s).
+*/
+const userApi = createContractClient(userContract, { apiClient });
 
 function getBackendErrorType(error: unknown): string | null {
   return error instanceof ServiceError ? error.type : null;
@@ -87,4 +93,4 @@ export async function apiPatch<T>(path: string, body?: unknown): Promise<T> {
   return apiClient.patch<T>(path, body);
 }
 
-export { apiClient, extractErrorMessage, getBackendErrorStatus, getBackendErrorType };
+export { apiClient, userApi, extractErrorMessage, getBackendErrorStatus, getBackendErrorType };

@@ -1,9 +1,15 @@
 import { Tokens } from '@durable-dav/backend-services/composition';
+import { userContract } from '@durable-dav/contracts';
+import { registerContract } from '@rexezuge/http/hono';
+import type { ApiApp as KitApiApp } from '@rexezuge/http/hono';
 import { BaseRoute } from '@/endpoints/IBaseRoute';
-import type { ApiApp, ApiContext } from '@/types/ApiContext';
+import type { ApiApp, ApiContext, ApiEnv } from '@/types/ApiContext';
 import { invalidateVolumeCaches, invalidateVolumeListCache } from './DavReadCache';
 import { moveVolumeDosForRename, splitFull } from './VolumeMove';
 import { requireUser, withErrorMapping } from './VolumeScopedRoute';
+import { createLogger } from '@rexezuge/runtime';
+
+const logger = createLogger('user', 'Rexezuge-CloudflareWorkers/Durable-DAV');
 
 type App = ApiApp;
 
@@ -100,15 +106,10 @@ async function invalidateRenamedCaches(
  * exact anti-pattern `handleMe` documents at the top of this file. A rename
  * that cannot be completed end to end must not be half-applied.
  */
-async function handleRenameUsername(c: ApiContext): Promise<Response> {
+async function handleRenameUsername(c: ApiContext, newUsername: string): Promise<Response> {
   const identity = requireUser(c);
   if (identity instanceof Response) return identity;
   const { email, userId } = identity;
-  const read = await BaseRoute.readJson<{ username?: string }>(c);
-  const unreadable = BaseRoute.rejectUnreadableBody(c, read);
-  if (unreadable) return unreadable;
-  const { body } = read;
-  if (!body.username || typeof body.username !== 'string') return BaseRoute.jsonError(c, 'username is required', 400);
 
   const scope = BaseRoute.getScope(c);
   const userService = scope.get(Tokens.UserService);
@@ -119,7 +120,6 @@ async function handleRenameUsername(c: ApiContext): Promise<Response> {
   if (typeof beforeUsername !== 'string' || beforeUsername.length === 0) {
     return BaseRoute.jsonError(c, 'No username is provisioned for this account', 409);
   }
-  const newUsername = body.username;
   const handleChanged = beforeUsername.toLowerCase() !== newUsername.toLowerCase();
 
   // Snapshot BEFORE the D1 rename: afterwards `owner_ci` already reads the new
@@ -140,7 +140,7 @@ async function handleRenameUsername(c: ApiContext): Promise<Response> {
       try {
         await moveVolumeDosForRename(c.env, moves);
       } catch (moveError) {
-        console.error('volume DO move failed during rename; rolling the D1 handle back', {
+        logger.error('volume DO move failed during rename; rolling the D1 handle back', {
           from: beforeUsername,
           to: newUsername,
           volumes: moves.length,
@@ -154,7 +154,7 @@ async function handleRenameUsername(c: ApiContext): Promise<Response> {
           .renameUsername(email, beforeUsername)
           .then(() => true)
           .catch((rollbackError: unknown) => {
-            console.error('username rollback failed; the handle is renamed but its volumes are NOT moved', {
+            logger.error('username rollback failed; the handle is renamed but its volumes are NOT moved', {
               from: beforeUsername,
               to: newUsername,
               error: rollbackError instanceof Error ? (rollbackError.stack ?? rollbackError.message) : rollbackError,
@@ -191,17 +191,20 @@ async function handleRenameUsername(c: ApiContext): Promise<Response> {
  * row without a handle is a 404 here: the handle the caller asked about does
  * not exist.
  */
-async function handleUserProfile(c: ApiContext): Promise<Response> {
-  const username = (c.req.param('username') ?? '').trim();
+async function handleUserProfile(c: ApiContext, requested: string): Promise<Response> {
+  const username = requested.trim();
   const user = await BaseRoute.getScope(c).get(Tokens.UserService).getByUsername(username);
   const resolved = user?.username;
   return typeof resolved === 'string' && resolved !== '' ? c.json({ username: resolved }) : BaseRoute.jsonError(c, 'User not found', 404);
 }
 
 function registerUserProfileRoutes(app: App): void {
-  app.get('/user/me', (c) => withErrorMapping(c, () => handleMe(c)));
-  app.patch('/user/me/username', (c) => withErrorMapping(c, () => handleRenameUsername(c)));
-  app.get('/users/:username', (c) => withErrorMapping(c, () => handleUserProfile(c)));
+  // `app` is the kit's chanfana router, typed here as the plain Hono every route file takes.
+  registerContract(app as unknown as KitApiApp<Env, ApiEnv['Variables']>, userContract, {
+    me: (_input, c) => withErrorMapping(c, () => handleMe(c)),
+    renameUsername: (input, c) => withErrorMapping(c, () => handleRenameUsername(c, input.body.username)),
+    profile: (input, c) => withErrorMapping(c, () => handleUserProfile(c, input.params.username)),
+  });
 }
 
 export { registerUserProfileRoutes };

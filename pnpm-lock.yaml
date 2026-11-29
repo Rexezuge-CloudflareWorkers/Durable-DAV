@@ -6,6 +6,9 @@ settings:
 
 catalogs:
   default:
+    '@rexezuge/contracts':
+      specifier: 1.14.0
+      version: 1.14.0
     '@rexezuge/d1':
       specifier: 1.14.0
       version: 1.14.0
@@ -183,6 +186,9 @@ importers:
       '@durable-dav/background':
         specifier: workspace:*
         version: link:../background
+      '@durable-dav/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@durable-dav/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -257,6 +263,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@durable-dav/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@rexezuge/errors':
         specifier: 'catalog:'
         version: 1.14.0
@@ -384,6 +393,19 @@ importers:
       '@types/node':
         specifier: 26.6.4
         version: 26.6.4
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+
+  packages/contracts:
+    dependencies:
+      '@rexezuge/contracts':
+        specifier: 'catalog:'
+        version: 1.14.0(zod@4.6.7)
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
       typescript:
         specifier: 6.0.3
         version: 6.0.3

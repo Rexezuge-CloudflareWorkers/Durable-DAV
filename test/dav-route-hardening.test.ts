@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+// eslint-disable-next-line rexezuge/restricted-import -- unit tests mount one route-layer handler on a bare Hono app; they never build the worker app
 import { Hono } from 'hono';
 import { innerPathOf } from '../apps/api/src/workers/routes/DavRoutes';
 

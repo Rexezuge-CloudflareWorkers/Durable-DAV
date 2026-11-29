@@ -28,6 +28,7 @@ patchedDependencies:
   dofs@0.1.0: patches/dofs@0.1.0.patch
 
 catalog:
+  '@rexezuge/contracts': 1.14.0
   '@rexezuge/d1': 1.14.0
   '@rexezuge/errors': 1.14.0
   '@rexezuge/http': 1.14.0

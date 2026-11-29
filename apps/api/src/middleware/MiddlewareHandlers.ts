@@ -2,13 +2,13 @@ import type { Context, Next } from 'hono';
 import { Tokens } from '@durable-dav/backend-services/composition';
 import type { AccessIdentityContext } from '@durable-dav/backend-services/auth';
 import { UnauthorizedError, ForbiddenError, DefaultInternalServerError } from '@rexezuge/errors';
-import { ErrorSanitizationUtil } from '@rexezuge/shared';
+import { createLogger } from '@rexezuge/runtime';
+import type { ApiEnv } from '../types/ApiContext';
 import { BaseRoute } from '../endpoints/IBaseRoute';
 
-type RequestContext = Context<{
-  Bindings: Env;
-  Variables: { AuthenticatedUserEmailAddress: string; AuthenticatedUserId?: string };
-}>;
+type RequestContext = Context<ApiEnv>;
+
+const logger = createLogger('auth', 'Rexezuge-CloudflareWorkers/Durable-DAV');
 
 function getScope(c: RequestContext): ReturnType<typeof BaseRoute.getScope> {
   return BaseRoute.getScope(c);
@@ -32,15 +32,15 @@ async function authenticateUserIdentity(c: RequestContext): Promise<{ email: str
 }
 
 async function userAuthenticationHandler(c: RequestContext, next: Next): Promise<Response | void> {
+  let identity: { email: string; userId: string | null };
+  // Only authentication is inside the `try`: a handler's own failure must reach the app's error boundary instead of
+  // being reported as a failed sign-in (it was, and a `ForbiddenError` thrown by a route answered as an auth 403).
   try {
-    const identity = await authenticateUserIdentity(c);
-    c.set('AuthenticatedUserEmailAddress', identity.email);
-    c.set('AuthenticatedUserId', identity.userId ?? undefined);
-    await next();
+    identity = await authenticateUserIdentity(c);
   } catch (error: unknown) {
     const status = error instanceof UnauthorizedError ? 401 : error instanceof ForbiddenError ? 403 : 500;
     if (status === 500) {
-      console.error('userAuthentication failed:', ErrorSanitizationUtil.sanitizeErrorForLogging(error));
+      logger.error('userAuthentication failed', error);
       return c.json(
         {
           Exception: {
@@ -55,6 +55,9 @@ async function userAuthenticationHandler(c: RequestContext, next: Next): Promise
     const message = error instanceof Error ? error.message : 'Unauthorized';
     return c.json({ Exception: { Type: type, Message: message } }, status as 401);
   }
+  c.set('AuthenticatedUserEmailAddress', identity.email);
+  if (identity.userId !== null) c.set('AuthenticatedUserId', identity.userId);
+  await next();
 }
 
 class MiddlewareHandlers {

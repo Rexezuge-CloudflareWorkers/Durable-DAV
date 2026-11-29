@@ -62,7 +62,6 @@ async function run(): Promise<Response> {
   );
 }
 
-
 beforeEach(() => {
   // The mocks are module-level, so their call counts would otherwise accumulate
   // across tests and make "was this invoked once?" answer the wrong question.
@@ -144,6 +143,6 @@ describe('the cron Durable Object', () => {
   it('answers 404 to anything but POST /run', async () => {
     const worker = new CronTasksWorker({ waitUntil: (): void => undefined } as never, {} as never);
     expect((await worker.fetch(new Request('https://cron-tasks.invalid/other', { method: 'POST' }))).status).toBe(404);
-    expect((await worker.fetch(new Request('https://cron-tasks.invalid/run', { method: 'GET' }))).status).toBe(405);
+    expect((await worker.fetch(new Request('https://cron-tasks.invalid/run'))).status).toBe(405);
   });
 });

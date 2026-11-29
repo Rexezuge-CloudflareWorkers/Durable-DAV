@@ -1,4 +1,4 @@
-import type { Hono } from 'hono';
+import type { Hono, MiddlewareHandler } from 'hono';
 import { RESERVED_NAMESPACE_NAMES } from '@durable-dav/shared';
 import { rateLimit } from '@rexezuge/http';
 import type { RateLimitHandler } from '@rexezuge/http';
@@ -59,26 +59,31 @@ const RATE_LIMIT_DEFS: readonly RateLimitDef[] = [
   },
 ];
 
+/**
+ * The rule table as Hono middleware entries: path + handler.
+ *
+ * TODO(sdk): `createApiApp({ rateLimits })` takes `{ path, keyPrefix, windowMs, max, key }` but has no way to exclude a
+ * path, and the WebDAV rule (`/:owner/:volume/*`) must not charge `/user/...` (a reserved namespace). Until a rule
+ * can carry `exclude(pathname)`, the table stays local and is mounted through `hooks.beforeAuth`.
+ */
+function rateLimitHooks<E extends object>(): Array<{ path: string; handler: MiddlewareHandler<E> }> {
+  return RATE_LIMIT_DEFS.map((def) => ({
+    path: def.path,
+    handler: async (c, next) => (def.exclude?.(new URL(c.req.url).pathname) ? next() : limiterFor(def)(c, next)),
+  }));
+}
+
 function registerRateLimits(
   app: Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string; AuthenticatedUserId?: string } }>,
 ): void {
-  for (const def of RATE_LIMIT_DEFS) {
-    app.use(def.path, async (c, next) => {
-      return def.exclude?.(new URL(c.req.url).pathname) ? next() : limiterFor(def)(c, next);
-    });
+  for (const hook of rateLimitHooks<{
+    Bindings: Env;
+    Variables: { AuthenticatedUserEmailAddress: string; AuthenticatedUserId?: string };
+  }>()) {
+    app.use(hook.path, hook.handler);
   }
 }
 
-/**
- * The live limiter per bucket, created lazily and shared isolate-wide.
- *
- * The cache is load-bearing, not an optimization: the kit's limiter holds its
- * buckets in a closure, so building one per request would hand every request a
- * fresh budget and enforce nothing. Isolation for the suites comes from the
- * kit's own `resetRateLimitForTests`, which reaches every limiter it created
- * through its registry — so a handler cached here is cleared exactly like a
- * freshly built one. This map holds the handlers; the kit owns the state.
- */
 const liveLimiters = new Map<string, RateLimitHandler>();
 
 function limiterFor(def: RateLimitDef): RateLimitHandler {
@@ -89,5 +94,5 @@ function limiterFor(def: RateLimitDef): RateLimitHandler {
   return created;
 }
 
-export { RATE_LIMIT_DEFS, registerRateLimits };
+export { RATE_LIMIT_DEFS, rateLimitHooks, registerRateLimits };
 export type { RateLimitDef };

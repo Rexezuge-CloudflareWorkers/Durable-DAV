@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+// eslint-disable-next-line rexezuge/restricted-import -- unit tests mount one route-layer handler on a bare Hono app; they never build the worker app
 import { Hono } from 'hono';
+import type { ApiEnv } from '../apps/api/src/types/ApiContext';
 import { Container, setRequestScope } from '@rexezuge/runtime';
 import { Tokens } from '@durable-dav/backend-services/composition';
 import type { DavPermissionService, VolumeService } from '@durable-dav/backend-services/dav';
@@ -11,7 +13,8 @@ import type { DavVolumeRow } from '@durable-dav/backend-data/dao';
 import { davAuthForVolume } from '../apps/api/src/middleware/DavAuth';
 import { davErrorResponse, requiresWrite } from '@durable-dav/webdav';
 
-type TestEnv = { Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } };
+// The worker's own env type, so the test app hands `davAuthForVolume` the context it takes in production.
+type TestEnv = ApiEnv;
 type TestApp = Hono<TestEnv>;
 
 const VOLUME_ID = 'vol_1';

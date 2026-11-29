@@ -13,11 +13,17 @@
   },
   "layers": [
     { "name": "shared", "dir": "packages/shared", "mayImport": [] },
+    // The account endpoints, shared by the worker and the SPA: zod and @rexezuge/contracts only.
+    { "name": "contracts", "dir": "packages/contracts", "mayImport": [] },
     { "name": "webdav", "dir": "packages/webdav", "mayImport": [] },
     { "name": "backend-runtime", "dir": "packages/backend-runtime", "mayImport": ["shared"] },
     { "name": "backend-data", "dir": "packages/backend-data", "mayImport": ["shared"] },
     { "name": "dav-store", "dir": "packages/dav-store", "mayImport": ["shared", "webdav"] },
-    { "name": "backend-services", "dir": "packages/backend-services", "mayImport": ["shared", "backend-runtime", "backend-data", "webdav"] },
+    {
+      "name": "backend-services",
+      "dir": "packages/backend-services",
+      "mayImport": ["shared", "backend-runtime", "backend-data", "webdav"],
+    },
     {
       "name": "background",
       "dir": "apps/background",
@@ -27,11 +33,11 @@
     {
       "name": "api",
       "dir": "apps/api",
-      "mayImport": ["shared", "backend-runtime", "backend-services", "background", "webdav"],
+      "mayImport": ["shared", "contracts", "backend-runtime", "backend-services", "background", "webdav"],
       "typeOnly": ["backend-data"],
       "http": true,
     },
-    { "name": "web", "dir": "apps/web", "mayImport": [], "browser": true },
+    { "name": "web", "dir": "apps/web", "mayImport": ["contracts"], "browser": true },
   ],
   "quality": {
     // The repo's current floor, never lowered: 60/57/61/61.

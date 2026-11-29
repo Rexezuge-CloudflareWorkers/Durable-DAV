@@ -26,4 +26,4 @@ export const spaI18n = createSpaI18n({
   storageKey: LANGUAGE_STORAGE_KEY,
 });
 
-export const { normalize: normalizeLanguage } = spaI18n;
+export const normalizeLanguage = (tag: string | null | undefined): SupportedLanguage => spaI18n.normalize(tag);

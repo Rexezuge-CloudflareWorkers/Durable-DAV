@@ -8,6 +8,7 @@ import { DAV_CLASS, SUPPORT_METHODS, allowsBody, applyCors, requiresWrite, strip
 import { contentTtls, invalidateVolumeCaches, invalidatesReadCache } from './DavReadCache';
 import { davHeaders, serveGet, servePropfind } from './DavReadServing';
 import { resolveDestination } from './davDestination';
+import { onDavMethods } from './davMethods';
 
 type App = ApiApp;
 type DavContext = ApiContext;
@@ -43,8 +44,7 @@ function methodNotAllowed(c: DavContext): Response {
 async function handleDav(c: DavContext, owner: string, volume: string, inner: string): Promise<Response> {
   const method = c.req.method;
   // No method guard here. `handleDav` is only reachable from
-  // `app.on(SUPPORT_METHODS, …)`, so the Fetch router has already restricted
-  // the verb — a per-request re-check could only ever fail for a method the
+  // `onDavMethods`, so the router has already restricted the verb — a per-request re-check could only ever fail for a method the
   // router would have sent to the catch-all `methodNotAllowed` instead. That
   // catch-all is the reachable 405; the copy that used to live here was dead
   // code that made the route look like it validated its own methods.
@@ -144,14 +144,13 @@ function registerDavRoutes(app: App): void {
   // WebDAV volume surface: /:owner/:volume/* (multi-volume from day one).
   // Depth handling lives in the DO; the front adds fail-soft KV caching
   // for GET/PROPFIND and invalidation on writes (Git RepoReadCache pattern).
-  const methods = [...SUPPORT_METHODS] as never[];
-  app.on(methods, '/:owner/:volume/*', async (c) => {
+  onDavMethods(app, '/:owner/:volume/*', async (c) => {
     const owner = c.req.param('owner') ?? '';
     const volume = c.req.param('volume') ?? '';
     return handleDav(c, owner, volume, innerPathOf(c.req.raw.url));
   });
 
-  app.on(methods, '/:owner/:volume', async (c) => {
+  onDavMethods(app, '/:owner/:volume', async (c) => {
     const owner = c.req.param('owner') ?? '';
     const volume = c.req.param('volume') ?? '';
     return handleDav(c, owner, volume, '');

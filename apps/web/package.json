@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@durable-dav/contracts": "workspace:*",
     "@rexezuge/errors": "catalog:",
     "@rexezuge/web": "catalog:",
     "clsx": "2.1.1",
