@@ -41,7 +41,27 @@ vi.mock('../apps/background/src/scheduled/ReplicationSyncTask', () => ({
   },
 }));
 
-const { registry, runScheduledTasks: run, tasksForPhase } = await import('../apps/background/src/scheduled/TaskRegistry');
+const { registry, tasksForPhase } = await import('../apps/background/src/scheduled/TaskRegistry');
+const { CronTasksWorker } = await import('../apps/background/src/CronTasksWorker');
+
+/**
+ * One tick, as the entrypoint's cron dispatch delivers it: `POST /run` to the cron Durable Object.
+ *
+ * The kit's `CronTasksDurableObject` awaits the whole run and answers 200 (all
+ * settled), 500 (a task rejected, after every phase ran) or 202 (a live run holds
+ * the single-flight guard) — the previous local class answered 202 immediately
+ * and ran in `waitUntil`.
+ */
+async function run(): Promise<Response> {
+  const worker = new CronTasksWorker({ waitUntil: (): void => undefined } as never, {} as never);
+  return worker.fetch(
+    new Request('https://cron-tasks.invalid/run', {
+      method: 'POST',
+      body: JSON.stringify({ cron: '*/10 * * * *', scheduledTime: Date.now() }),
+    }),
+  );
+}
+
 
 beforeEach(() => {
   // The mocks are module-level, so their call counts would otherwise accumulate
@@ -74,7 +94,7 @@ describe('task registry', () => {
   });
 });
 
-describe('runScheduledTasks', () => {
+describe('the cron Durable Object', () => {
   it('completes phase 1 before starting phase 2', async () => {
     const order: string[] = [];
     runPrune.mockImplementation(() => {
@@ -86,7 +106,8 @@ describe('runScheduledTasks', () => {
       return Promise.resolve();
     });
 
-    await run({} as never, '*/10 * * * *', Date.now());
+    const response = await run();
+    expect(response.status).toBe(200);
     expect(order).toEqual(['phase1', 'phase2']);
   });
 
@@ -94,8 +115,9 @@ describe('runScheduledTasks', () => {
     runPrune.mockRejectedValue(new Error('prune blew up'));
     runReplication.mockResolvedValue(undefined);
 
-    await expect(run({} as never, '*/10 * * * *', Date.now())).resolves.toBeUndefined();
-    // The sweep must not abort: the other bucket's replication still runs.
+    // The run reports the failure (500) but still ran the replication phase:
+    // the other bucket's replication must not be lost to a prune error.
+    expect((await run()).status).toBe(500);
     expect(runReplication).toHaveBeenCalled();
   });
 
@@ -103,20 +125,25 @@ describe('runScheduledTasks', () => {
     runPrune.mockResolvedValue(undefined);
     runReplication.mockRejectedValue(new Error('one target unreachable'));
 
-    await expect(run({} as never, '*/10 * * * *', Date.now())).resolves.toBeUndefined();
+    expect((await run()).status).toBe(500);
+    expect(runPrune).toHaveBeenCalledTimes(1);
   });
 
-  it('never throws, whatever a task does', async () => {
+  it('never rejects, whatever a task does', async () => {
     runPrune.mockRejectedValue(new Error('a'));
     runReplication.mockRejectedValue(new Error('b'));
-    await expect(run({} as never, '*/10 * * * *', Date.now())).resolves.toBeUndefined();
+    await expect(run()).resolves.toBeInstanceOf(Response);
   });
 
-  it('runs both tasks even when one phase has several tasks', async () => {
-    runPrune.mockResolvedValue(undefined);
-    runReplication.mockResolvedValue(undefined);
-    await run({} as never, '*/10 * * * *', Date.now());
+  it('runs both tasks exactly once per tick', async () => {
+    await run();
     expect(runPrune).toHaveBeenCalledTimes(1);
     expect(runReplication).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers 404 to anything but POST /run', async () => {
+    const worker = new CronTasksWorker({ waitUntil: (): void => undefined } as never, {} as never);
+    expect((await worker.fetch(new Request('https://cron-tasks.invalid/other', { method: 'POST' }))).status).toBe(404);
+    expect((await worker.fetch(new Request('https://cron-tasks.invalid/run', { method: 'GET' }))).status).toBe(405);
   });
 });
