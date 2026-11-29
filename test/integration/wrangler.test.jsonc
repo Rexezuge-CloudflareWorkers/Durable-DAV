@@ -27,6 +27,8 @@
     "ENVIRONMENT": "development",
     "DEV_AUTH_EMAIL": "test@example.com",
     "SITE_URL": "https://example.com",
+    // The one trusted cross-origin caller (the Router stand-in) for the Origin-guard tests.
+    "ALLOWED_ORIGINS": "https://router.example.test",
     // Deliberately small so a single PUT can exceed the *device* budget and
     // exercise dofs' ENOSPC path. It sits under `MAX_FILE_BYTES` (50 MB) so the
     // request reaches the filesystem instead of being refused by the per-file cap

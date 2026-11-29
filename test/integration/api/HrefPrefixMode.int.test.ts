@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeAll, beforeEach } from 'vitest';
-import { SELF, env } from 'cloudflare:test';
-import { setupIntegrationTest, ensureUser } from '../helpers/setup';
+import { env } from 'cloudflare:test';
+import { setupIntegrationTest, ensureUser, siteFetch } from '../helpers/setup';
 import { parseMultistatus } from '../../../apps/web/src/lib/davXml';
 
 /**
@@ -43,7 +43,7 @@ let OWNER = 'hrefowner';
 let DAV_BASE = `/${OWNER}/${VOLUME}`;
 let auth: Record<string, string>;
 
-const api = (path: string, init: RequestInit = {}): Promise<Response> => SELF.fetch(`https://example.com${path}`, init);
+const api = (path: string, init: RequestInit = {}): Promise<Response> => siteFetch(`https://example.com${path}`, init);
 
 /**
  * WebDAV-plane request, credential-authenticated.

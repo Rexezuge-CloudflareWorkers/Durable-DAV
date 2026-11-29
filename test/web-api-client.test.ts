@@ -170,14 +170,13 @@ describe('the profile calls', () => {
 });
 
 describe('the error path', () => {
-  it('maps an AWS envelope failure onto a ServiceError typed by its status', async () => {
-    // The kit client types a mapped status (404) by its own catalog class, so the server's `Type`
-    // string is not carried; the status and the server's message are.
+  it('maps an AWS envelope failure onto a ServiceError of its status class', async () => {
+    // The class follows the status (404), while `type` keeps the server's `Exception.Type` verbatim (1.16).
     stubFetch(() => json({ Exception: { Type: 'notFound', Message: 'Volume not found' } }, 404));
 
     await expect(loadVolume('alice', 'nope')).rejects.toMatchObject({
       name: 'NotFoundError',
-      type: 'NotFound',
+      type: 'notFound',
       status: 404,
       message: 'Volume not found',
     });

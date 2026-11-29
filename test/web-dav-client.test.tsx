@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ServiceError } from '@rexezuge/errors';
-import { extractErrorMessage } from '~/lib/api';
+import { serviceErrorFromResponse } from '@rexezuge/web';
 import { copyEntry, createDirectory, deleteEntry, downloadUrl, listDirectory, moveEntry, uploadFile } from '~/services/davClient';
 
 /**
@@ -149,13 +149,16 @@ describe('error parsing', () => {
     expect((error as ServiceError).status).toBe(423);
   });
 
-  it('never lets an unbounded body become the error message', () => {
+  it('never lets an unbounded body become the error message', async () => {
     const long = 'x'.repeat(5000);
-    expect(extractErrorMessage(long, 500).message.length).toBeLessThanOrEqual(501);
+    const error = await serviceErrorFromResponse(new Response(long, { status: 500 }));
+    expect(error.message.length).toBeLessThanOrEqual(501);
   });
 
-  it('falls back to the status when the body is empty', () => {
-    expect(extractErrorMessage('', 502)).toEqual({ message: 'HTTP 502', type: null });
+  it('falls back to the status class message when the body is empty', async () => {
+    const error = await serviceErrorFromResponse(new Response('', { status: 502 }));
+    expect(error.status).toBe(502);
+    expect(error.message.length).toBeGreaterThan(0);
   });
 });
 

@@ -1,7 +1,7 @@
 import { DavCredentialUtil } from '../../../packages/shared/src/utils/DavCredentialUtil';
 import { describe, expect, it } from 'vitest';
-import { SELF, env } from 'cloudflare:test';
-import { setupIntegrationTest, ensureUser } from '../helpers/setup';
+import { env } from 'cloudflare:test';
+import { setupIntegrationTest, ensureUser, siteFetch } from '../helpers/setup';
 
 /**
  * Bucket-credential authentication against real D1.
@@ -28,7 +28,7 @@ async function ensureVolume(): Promise<void> {
   await ensureUser(testEnv.DB, EMAIL, OWNER);
   const row = await testEnv.DB.prepare('SELECT username FROM users WHERE email = ?').bind(EMAIL).first<{ username: string | null }>();
   ownerHandle = row?.username ?? OWNER;
-  const created = await SELF.fetch('https://example.com/user/volumes', {
+  const created = await siteFetch('https://example.com/user/volumes', {
     method: 'POST',
     headers: JSON_HEADERS,
     body: JSON.stringify({ owner: ownerHandle, name: VOLUME }),
@@ -37,7 +37,7 @@ async function ensureVolume(): Promise<void> {
 }
 
 async function mintCredential(name: string): Promise<{ username: string; password: string; credentialId: string }> {
-  const res = await SELF.fetch(`https://example.com/user/volumes/${ownerHandle}/${VOLUME}/credentials`, {
+  const res = await siteFetch(`https://example.com/user/volumes/${ownerHandle}/${VOLUME}/credentials`, {
     method: 'POST',
     headers: JSON_HEADERS,
     body: JSON.stringify({ name }),
@@ -52,7 +52,7 @@ describe('bucket credential auth over real D1', () => {
   it('accepts a freshly minted pbkdf2 credential', async () => {
     await ensureVolume();
     const cred = await mintCredential('pbf-new');
-    const res = await SELF.fetch(`https://example.com/${ownerHandle}/${VOLUME}/`, {
+    const res = await siteFetch(`https://example.com/${ownerHandle}/${VOLUME}/`, {
       method: 'PROPFIND',
       headers: { Authorization: basic(cred.username, cred.password), Depth: '0' },
     });
@@ -71,7 +71,7 @@ describe('bucket credential auth over real D1', () => {
 
   it('rejects a wrong password', async () => {
     const cred = await mintCredential('pbf-wrong');
-    const res = await SELF.fetch(`https://example.com/${ownerHandle}/${VOLUME}/`, {
+    const res = await siteFetch(`https://example.com/${ownerHandle}/${VOLUME}/`, {
       method: 'PROPFIND',
       headers: { Authorization: basic(cred.username, `${cred.password}x`), Depth: '0' },
     });
@@ -80,7 +80,7 @@ describe('bucket credential auth over real D1', () => {
   });
 
   it('rejects an unknown username', async () => {
-    const res = await SELF.fetch(`https://example.com/${ownerHandle}/${VOLUME}/`, {
+    const res = await siteFetch(`https://example.com/${ownerHandle}/${VOLUME}/`, {
       method: 'PROPFIND',
       headers: { Authorization: basic('no-such-user-xyz', 'whatever'), Depth: '0' },
     });
@@ -95,7 +95,7 @@ describe('bucket credential auth over real D1', () => {
     const before = await testEnv.DB.prepare('SELECT password_hash FROM dav_credentials WHERE credential_id = ?')
       .bind(cred.credentialId)
       .first<{ password_hash: string }>();
-    await SELF.fetch(`https://example.com/${ownerHandle}/${VOLUME}/`, {
+    await siteFetch(`https://example.com/${ownerHandle}/${VOLUME}/`, {
       method: 'PROPFIND',
       headers: { Authorization: basic(cred.username, 'wrong'), Depth: '0' },
     });
@@ -117,7 +117,7 @@ describe('bucket credential auth over real D1', () => {
       .bind(legacyHex, cred.credentialId)
       .run();
 
-    const res = await SELF.fetch(`https://example.com/${ownerHandle}/${VOLUME}/`, {
+    const res = await siteFetch(`https://example.com/${ownerHandle}/${VOLUME}/`, {
       method: 'PROPFIND',
       headers: { Authorization: basic(cred.username, cred.password), Depth: '0' },
     });
@@ -139,7 +139,7 @@ describe('bucket credential auth over real D1', () => {
     await testEnv.DB.prepare('UPDATE dav_credentials SET password_hash = ? WHERE credential_id = ?')
       .bind('garbage-not-a-hash', cred.credentialId)
       .run();
-    const res = await SELF.fetch(`https://example.com/${ownerHandle}/${VOLUME}/`, {
+    const res = await siteFetch(`https://example.com/${ownerHandle}/${VOLUME}/`, {
       method: 'PROPFIND',
       headers: { Authorization: basic(cred.username, cred.password), Depth: '0' },
     });
@@ -150,13 +150,13 @@ describe('bucket credential auth over real D1', () => {
     // Bucket credentials are bound to a volume id (CalDAV-style); username
     // validity alone must not cross the boundary.
     const cred = await mintCredential('pbf-bound');
-    const other = await SELF.fetch('https://example.com/user/volumes', {
+    const other = await siteFetch('https://example.com/user/volumes', {
       method: 'POST',
       headers: JSON_HEADERS,
       body: JSON.stringify({ owner: ownerHandle, name: `${VOLUME}-2` }),
     });
     expect([201, 400]).toContain(other.status);
-    const res = await SELF.fetch(`https://example.com/${ownerHandle}/${VOLUME}-2/`, {
+    const res = await siteFetch(`https://example.com/${ownerHandle}/${VOLUME}-2/`, {
       method: 'PROPFIND',
       headers: { Authorization: basic(cred.username, cred.password), Depth: '0' },
     });
@@ -167,7 +167,7 @@ describe('bucket credential auth over real D1', () => {
     const cred = await mintCredential('pbf-expired');
     const testEnv = env as unknown as TestEnv;
     await testEnv.DB.prepare('UPDATE dav_credentials SET expires_at = ? WHERE credential_id = ?').bind(1, cred.credentialId).run();
-    const res = await SELF.fetch(`https://example.com/${ownerHandle}/${VOLUME}/`, {
+    const res = await siteFetch(`https://example.com/${ownerHandle}/${VOLUME}/`, {
       method: 'PROPFIND',
       headers: { Authorization: basic(cred.username, cred.password), Depth: '0' },
     });

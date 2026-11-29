@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeAll } from 'vitest';
-import { SELF, env } from 'cloudflare:test';
-import { setupIntegrationTest, ensureUser } from '../helpers/setup';
+import { env } from 'cloudflare:test';
+import { setupIntegrationTest, ensureUser, siteFetch } from '../helpers/setup';
 import { decryptSecret } from '@rexezuge/d1';
 
 /**
@@ -51,7 +51,7 @@ const VOLUME = 'credvolume';
  */
 const remoteUrlFor = (label: string): string => `https://dav.example.com/dav/files/alice/${label}`;
 
-const api = (path: string, init: RequestInit = {}): Promise<Response> => SELF.fetch(`https://example.com${path}`, init);
+const api = (path: string, init: RequestInit = {}): Promise<Response> => siteFetch(`https://example.com${path}`, init);
 
 async function storedSecret(replicationId: string): Promise<string | null> {
   // The `TestEnv` cast is the suite-wide idiom: `cloudflare:test`'s `env` is typed

@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeAll, beforeEach } from 'vitest';
-import { SELF, env } from 'cloudflare:test';
+import { env } from 'cloudflare:test';
 import { resetRateLimitForTests } from '../../../apps/api/src/middleware/index';
-import { setupIntegrationTest, ensureUser } from '../helpers/setup';
+import { setupIntegrationTest, ensureUser, siteFetch } from '../helpers/setup';
 
 /**
  * Two-way replication between two buckets, end to end.
@@ -56,7 +56,7 @@ One pair per group, created in `beforeAll`.
 */
 const pairs = new Map<string, Pair>();
 
-const api = (path: string, init: RequestInit = {}): Promise<Response> => SELF.fetch(`https://example.com${path}`, init);
+const api = (path: string, init: RequestInit = {}): Promise<Response> => siteFetch(`https://example.com${path}`, init);
 
 /**
  * Bucket Basic credentials, keyed by volume.

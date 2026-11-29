@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { SELF, env } from 'cloudflare:test';
-import { setupIntegrationTest, ensureUser } from '../helpers/setup';
+import { env } from 'cloudflare:test';
+import { setupIntegrationTest, ensureUser, siteFetch } from '../helpers/setup';
 
 /**
  * Server credentials over the real worker and D1.
@@ -28,7 +28,7 @@ beforeAll(async () => {
   await ensureUser(testEnv.DB, EMAIL, OWNER);
   const row = await testEnv.DB.prepare('SELECT username FROM users WHERE email = ?').bind(EMAIL).first<{ username: string | null }>();
   ownerHandle = row?.username ?? OWNER;
-  const created = await SELF.fetch('https://example.com/user/volumes', {
+  const created = await siteFetch('https://example.com/user/volumes', {
     method: 'POST',
     headers: JSON_HEADERS,
     body: JSON.stringify({ owner: ownerHandle, name: VOLUME }),
@@ -47,7 +47,7 @@ interface MintedCredential {
 }
 
 function mintCredential(body: Record<string, unknown>): Promise<Response> {
-  return SELF.fetch(`https://example.com/user/volumes/${ownerHandle}/${VOLUME}/credentials`, {
+  return siteFetch(`https://example.com/user/volumes/${ownerHandle}/${VOLUME}/credentials`, {
     method: 'POST',
     headers: JSON_HEADERS,
     body: JSON.stringify(body),
@@ -57,7 +57,7 @@ function mintCredential(body: Record<string, unknown>): Promise<Response> {
 const basic = (username: string, password: string): string => `Basic ${btoa(`${username}:${password}`)}`;
 
 function dav(method: string, cred: MintedCredential, path: string, body?: string): Promise<Response> {
-  return SELF.fetch(`https://example.com/${ownerHandle}/${VOLUME}/${path}`, {
+  return siteFetch(`https://example.com/${ownerHandle}/${VOLUME}/${path}`, {
     method,
     headers: { Authorization: basic(cred.username, cred.password) },
     body,
@@ -118,7 +118,7 @@ describe('server credentials over the real API and DAV plane', () => {
     expect(minted.status).toBe(201);
     const cred = (await minted.json()) as MintedCredential;
 
-    const res = await SELF.fetch(`https://example.com/user/volumes/${ownerHandle}/${VOLUME}/credentials`);
+    const res = await siteFetch(`https://example.com/user/volumes/${ownerHandle}/${VOLUME}/credentials`);
     expect(res.status).toBe(200);
     const body = (await res.json()) as { credentials: MintedCredential[] };
     const listed = body.credentials.find((c) => c.credentialId === cred.credentialId);

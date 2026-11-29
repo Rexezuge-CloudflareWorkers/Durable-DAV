@@ -23,8 +23,8 @@ describe('backend error extraction', () => {
   it('reads the AWS envelope', async () => {
     const error = await readJson(json({ Exception: { Type: 'notFound', Message: 'gone' } }, 404)).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ServiceError);
-    // The kit client types a 404 by its status class, not by the server's `Type` string.
-    expect(getBackendErrorType(error)).toBe('NotFound');
+    // 1.16: `type` is the server's `Exception.Type` verbatim (the class is still chosen by the catalog / status).
+    expect(getBackendErrorType(error)).toBe('notFound');
     expect(getBackendErrorStatus(error)).toBe(404);
     expect((error as ServiceError).message).toBe('gone');
   });

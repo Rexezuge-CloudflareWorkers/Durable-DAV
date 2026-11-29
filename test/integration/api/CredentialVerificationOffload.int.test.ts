@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { DavCredentialUtil } from '../../../packages/shared/src/utils/DavCredentialUtil';
-import { SELF, env } from 'cloudflare:test';
-import { setupIntegrationTest, ensureUser } from '../helpers/setup';
+import { env } from 'cloudflare:test';
+import { setupIntegrationTest, ensureUser, siteFetch } from '../helpers/setup';
 
 /**
  * Password verification offload, end-to-end over real D1 and a real DO.
@@ -39,7 +39,7 @@ beforeAll(async () => {
   await ensureUser(testEnv.DB, EMAIL, OWNER);
   const row = await testEnv.DB.prepare('SELECT username FROM users WHERE email = ?').bind(EMAIL).first<{ username: string | null }>();
   ownerHandle = row?.username ?? OWNER;
-  const created = await SELF.fetch('https://example.com/user/volumes', {
+  const created = await siteFetch('https://example.com/user/volumes', {
     method: 'POST',
     headers: JSON_HEADERS,
     body: JSON.stringify({ owner: ownerHandle, name: VOLUME }),
@@ -48,7 +48,7 @@ beforeAll(async () => {
 });
 
 async function mintCredential(name: string, readOnly = false): Promise<{ username: string; password: string; credentialId: string }> {
-  const res = await SELF.fetch(`https://example.com/user/volumes/${ownerHandle}/${VOLUME}/credentials`, {
+  const res = await siteFetch(`https://example.com/user/volumes/${ownerHandle}/${VOLUME}/credentials`, {
     method: 'POST',
     headers: JSON_HEADERS,
     body: JSON.stringify({ name, readOnly }),
@@ -60,7 +60,7 @@ async function mintCredential(name: string, readOnly = false): Promise<{ usernam
 const basic = (username: string, password: string, scheme = 'Basic'): string => `${scheme} ${btoa(`${username}:${password}`)}`;
 
 function propfind(authorization: string): Promise<Response> {
-  return SELF.fetch(`https://example.com/${ownerHandle}/${VOLUME}/`, {
+  return siteFetch(`https://example.com/${ownerHandle}/${VOLUME}/`, {
     method: 'PROPFIND',
     headers: { Authorization: authorization, Depth: '0' },
   });
@@ -81,14 +81,14 @@ describe('credential verification offload over real D1 + DO', () => {
     // The failing log was a media client pulling 128 KB chunks: many GETs with
     // a Range header against one bucket on one credential.
     const cred = await mintCredential('ranged');
-    const put = await SELF.fetch(`https://example.com/${ownerHandle}/${VOLUME}/chunk.bin`, {
+    const put = await siteFetch(`https://example.com/${ownerHandle}/${VOLUME}/chunk.bin`, {
       method: 'PUT',
       headers: { Authorization: basic(cred.username, cred.password), 'Content-Type': 'application/octet-stream' },
       body: 'x'.repeat(4096),
     });
     expect([201, 204]).toContain(put.status);
     for (let i = 0; i < 4; i += 1) {
-      const res = await SELF.fetch(`https://example.com/${ownerHandle}/${VOLUME}/chunk.bin`, {
+      const res = await siteFetch(`https://example.com/${ownerHandle}/${VOLUME}/chunk.bin`, {
         method: 'GET',
         headers: { Authorization: basic(cred.username, cred.password), Range: 'bytes=0-131071' },
       });
@@ -111,7 +111,7 @@ describe('credential verification offload over real D1 + DO', () => {
     const cred = await mintCredential('ro-offload', true);
     expect((await propfind(basic(cred.username, cred.password))).status).toBe(207);
     expect((await propfind(basic(cred.username, cred.password))).status).toBe(207);
-    const put = await SELF.fetch(`https://example.com/${ownerHandle}/${VOLUME}/nope.txt`, {
+    const put = await siteFetch(`https://example.com/${ownerHandle}/${VOLUME}/nope.txt`, {
       method: 'PUT',
       headers: { Authorization: basic(cred.username, cred.password) },
       body: 'nope',
@@ -132,7 +132,7 @@ describe('credential verification offload over real D1 + DO', () => {
     // on every request even when the derivation is served from the memo.
     const cred = await mintCredential('revoked');
     expect((await propfind(basic(cred.username, cred.password))).status).toBe(207);
-    const deleted = await SELF.fetch(`https://example.com/user/volumes/${ownerHandle}/${VOLUME}/credentials/${cred.credentialId}`, {
+    const deleted = await siteFetch(`https://example.com/user/volumes/${ownerHandle}/${VOLUME}/credentials/${cred.credentialId}`, {
       method: 'DELETE',
       headers: JSON_HEADERS,
     });
@@ -145,13 +145,13 @@ describe('credential verification offload over real D1 + DO', () => {
     // request, so the memo cannot serve a stale authorization decision.
     const cred = await mintCredential('flag-flip', true);
     expect((await propfind(basic(cred.username, cred.password))).status).toBe(207);
-    const patched = await SELF.fetch(`https://example.com/user/volumes/${ownerHandle}/${VOLUME}/credentials/${cred.credentialId}`, {
+    const patched = await siteFetch(`https://example.com/user/volumes/${ownerHandle}/${VOLUME}/credentials/${cred.credentialId}`, {
       method: 'PATCH',
       headers: JSON_HEADERS,
       body: JSON.stringify({ readOnly: false }),
     });
     expect(patched.status).toBe(200);
-    const put = await SELF.fetch(`https://example.com/${ownerHandle}/${VOLUME}/allowed.txt`, {
+    const put = await siteFetch(`https://example.com/${ownerHandle}/${VOLUME}/allowed.txt`, {
       method: 'PUT',
       headers: { Authorization: basic(cred.username, cred.password) },
       body: 'ok',
