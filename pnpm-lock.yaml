@@ -7,32 +7,32 @@ settings:
 catalogs:
   default:
     '@rexezuge/d1':
-      specifier: 1.9.4
-      version: 1.9.4
+      specifier: 1.14.0
+      version: 1.14.0
     '@rexezuge/errors':
-      specifier: 1.9.4
-      version: 1.9.4
+      specifier: 1.14.0
+      version: 1.14.0
     '@rexezuge/http':
-      specifier: 1.9.4
-      version: 1.9.4
+      specifier: 1.14.0
+      version: 1.14.0
     '@rexezuge/i18n':
-      specifier: 1.9.4
-      version: 1.9.4
+      specifier: 1.14.0
+      version: 1.14.0
     '@rexezuge/identity':
-      specifier: 1.9.4
-      version: 1.9.4
+      specifier: 1.14.0
+      version: 1.14.0
     '@rexezuge/runtime':
-      specifier: 1.9.4
-      version: 1.9.4
+      specifier: 1.14.0
+      version: 1.14.0
     '@rexezuge/shared':
-      specifier: 1.9.4
-      version: 1.9.4
-    '@rexezuge/tooling':
-      specifier: 1.9.4
-      version: 1.9.4
+      specifier: 1.14.0
+      version: 1.14.0
+    '@rexezuge/testing':
+      specifier: 1.14.0
+      version: 1.14.0
     '@rexezuge/web':
-      specifier: 1.9.4
-      version: 1.9.4
+      specifier: 1.14.0
+      version: 1.14.0
 
 patchedDependencies:
   dofs@0.1.0: d01833edab7cf0fb1c9a0bd2df1b941ef64b7a7d88615dbe66cb03e1f83a4e8b
@@ -48,33 +48,39 @@ importers:
       '@cloudflare/vitest-pool-workers':
         specifier: 0.23.0
         version: 0.23.0(@cloudflare/workers-types@5.20261123.1)(@vitest/runner@4.1.11)(@vitest/snapshot@4.1.11)(vitest@4.1.11)
+      '@rexezuge/cli':
+        specifier: link:../SDK/packages/cli
+        version: link:../SDK/packages/cli
       '@rexezuge/d1':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0
       '@rexezuge/errors':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0
       '@rexezuge/http':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0(chanfana@3.7.0)(hono@4.13.21)(zod@4.5.4)
       '@rexezuge/i18n':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0
       '@rexezuge/identity':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0
       '@rexezuge/runtime':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0
       '@rexezuge/shared':
         specifier: 'catalog:'
-        version: 1.9.4
-      '@rexezuge/tooling':
+        version: 1.14.0
+      '@rexezuge/testing':
         specifier: 'catalog:'
-        version: 1.9.4(eslint-config-prettier@10.1.8(eslint@10.15.0(jiti@2.7.0)))(eslint-plugin-prettier@5.5.7(eslint-config-prettier@10.1.8(eslint@10.15.0(jiti@2.7.0)))(eslint@10.15.0(jiti@2.7.0))(prettier@3.10.1))(eslint-plugin-regexp@3.3.3(eslint@10.15.0(jiti@2.7.0)))(eslint-plugin-sonarjs@4.2.2(eslint@10.15.0(jiti@2.7.0)))(eslint-plugin-unicorn@76.0.0(eslint@10.15.0(jiti@2.7.0)))(eslint@10.15.0(jiti@2.7.0))(globals@17.13.0)(jsonc-parser@3.3.1)(prettier@3.10.1)(typescript-eslint@8.74.0(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)(vitest@4.1.11)
+        version: 1.14.0(chanfana@3.7.0)(hono@4.13.21)(zod@4.5.4)
+      '@rexezuge/tooling':
+        specifier: link:../SDK/packages/tooling
+        version: link:../SDK/packages/tooling
       '@rexezuge/web':
         specifier: 'catalog:'
-        version: 1.9.4(lucide-react@1.78.0(@types/react@19.3.0)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 1.14.0(i18next@26.5.11(typescript@6.0.3))(lucide-react@1.78.0(@types/react@19.3.0)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-i18next@17.1.13(i18next@26.5.11(typescript@6.0.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3))(react@19.3.1)(zod@4.5.4)
       '@testing-library/jest-dom':
         specifier: 7.0.1
         version: 7.0.1(@testing-library/dom@10.4.2)(vitest@4.1.11)
@@ -185,22 +191,22 @@ importers:
         version: link:../../packages/webdav
       '@rexezuge/d1':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0
       '@rexezuge/errors':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0
       '@rexezuge/http':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0(chanfana@3.7.0)(hono@4.13.21)(zod@4.6.7)
       '@rexezuge/i18n':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0
       '@rexezuge/runtime':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0
       '@rexezuge/shared':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0
       chanfana:
         specifier: 3.7.0
         version: 3.7.0
@@ -237,10 +243,10 @@ importers:
         version: link:../../packages/webdav
       '@rexezuge/runtime':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0
       '@rexezuge/shared':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0
     devDependencies:
       '@types/node':
         specifier: 26.6.4
@@ -253,7 +259,7 @@ importers:
     dependencies:
       '@rexezuge/web':
         specifier: 'catalog:'
-        version: 1.9.4(lucide-react@1.78.0(@types/react@19.3.0)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 1.14.0(i18next@26.5.11(typescript@6.0.3))(lucide-react@1.78.0(@types/react@19.3.0)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-i18next@17.1.13(i18next@26.5.11(typescript@6.0.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3))(react@19.3.1)(zod@4.6.7)
       clsx:
         specifier: 2.1.1
         version: 2.1.1
@@ -311,13 +317,13 @@ importers:
         version: link:../shared
       '@rexezuge/d1':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0
       '@rexezuge/identity':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0
       '@rexezuge/shared':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0
     devDependencies:
       '@cloudflare/workers-types':
         specifier: 5.20261123.1
@@ -333,7 +339,7 @@ importers:
     dependencies:
       '@rexezuge/runtime':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0
     devDependencies:
       '@types/node':
         specifier: 26.6.4
@@ -355,22 +361,22 @@ importers:
         version: link:../shared
       '@rexezuge/d1':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0
       '@rexezuge/errors':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0
       '@rexezuge/http':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0(chanfana@3.7.0)(hono@4.13.21)(zod@4.6.7)
       '@rexezuge/identity':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0
       '@rexezuge/runtime':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0
       '@rexezuge/shared':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0
     devDependencies:
       '@types/node':
         specifier: 26.6.4
@@ -389,7 +395,7 @@ importers:
         version: link:../webdav
       '@rexezuge/shared':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0
       dofs:
         specifier: ^0.1.0
         version: 0.1.0(patch_hash=d01833edab7cf0fb1c9a0bd2df1b941ef64b7a7d88615dbe66cb03e1f83a4e8b)(hono@4.13.21)
@@ -405,7 +411,7 @@ importers:
     dependencies:
       '@rexezuge/shared':
         specifier: 'catalog:'
-        version: 1.9.4
+        version: 1.14.0
     devDependencies:
       '@types/node':
         specifier: 26.6.4
@@ -1470,55 +1476,64 @@ packages:
   '@poppinss/exception@1.2.3':
     resolution: {integrity: sha512-dCED+QRChTVatE9ibtoaxc+WkdzOSjYTKi/+uacHWIsfodVfpsueo3+DKpgU5Px8qXjgmXkSvhXvSCz3fnP9lw==}
 
-  '@rexezuge/d1@1.9.4':
-    resolution: {integrity: sha512-8RFxFQtbS8AVxrvXOL1ecMU06HJZX2XaRM36Rer/qca+JI0LEG1KIhc3n2hQ/2tyZA7Ncy0FYc/Q6nMU9mrkSQ==}
-
-  '@rexezuge/errors@1.9.4':
-    resolution: {integrity: sha512-ndAbag3pJ/AvD8lWQVsav1XRqj9Z+c5b+eOV7LeDShVzhOg2qJj5fAXWlRqolt6xIZSY3x1qepKtSZZdS0eOXw==}
-
-  '@rexezuge/http@1.9.4':
-    resolution: {integrity: sha512-rVWC422PxDm9GQSTqZSwo2NlgHQWXhhkNtE1lTC7KYYjoDfTZJ7c+mncFoKGRlPLgr1pLWUI/3w4JbW8f3lqpA==}
-
-  '@rexezuge/i18n@1.9.4':
-    resolution: {integrity: sha512-49U8jqp8lbzQxoccDKJplQ0YvLDpp4TC6uzr5d8KxhaONHIHpHTnW1s98PMIxWabMVjygh7p1m/GA+KrC/c7gw==}
-
-  '@rexezuge/identity@1.9.4':
-    resolution: {integrity: sha512-BdQwGi9QI0f0CYNG/VKrx8OrzO6zfzuMPn69glJdZYi+1os+qkG6t8GDIGDGXTeXIru9rBuc4fV0e+38OGIX/g==}
-
-  '@rexezuge/runtime@1.9.4':
-    resolution: {integrity: sha512-BYb1kmmWeCePlj+h+SBm8tppj9CuntKq4+C3eqW3BKRQUD/JxKB8CEnDaCtmCtl3Lgy4cv6rOPMHb2B+yh7zNg==}
-
-  '@rexezuge/shared@1.9.4':
-    resolution: {integrity: sha512-VphnyKOKvT2zsK2A3bgtBPd6sfhIREsY8fdx68QDn6ApxhduqNbrT1K4q6Wlf/d8bIMk6biycxXkjM1ICngSmA==}
-
-  '@rexezuge/tooling@1.9.4':
-    resolution: {integrity: sha512-eqemlUAEsnCfW1eZgUgxLcOuzHlWrHkJlWEfelcK2YzLjLyIZopXXKJ0Mpks9TRyobWujUSGus1nRBtu1LBmLQ==}
+  '@rexezuge/contracts@1.14.0':
+    resolution: {integrity: sha512-2DWL1R7t+SwpqsVSbSoWeQn5mol+ExyIWvcfIsCWH6F6+JIMiXvinKp1S23/yu7ObcORQmg9SNJYe6eYjpmEmg==}
     peerDependencies:
-      eslint: ^10.0.0
-      eslint-config-prettier: ^10.1.8
-      eslint-plugin-prettier: ^5.5.6
-      eslint-plugin-regexp: ^3.3.1
-      eslint-plugin-sonarjs: ^4.2.2
-      eslint-plugin-unicorn: ^76.0.0 || ^78.0.0
-      globals: ^17.13.0
-      jsonc-parser: ^3.3.1
-      prettier: ^3.9.0
-      typescript: ^6.0.0
-      typescript-eslint: ^8.0.0
-      vitest: ^4.0.0
+      zod: ^4.4.3
+    peerDependenciesMeta:
+      zod:
+        optional: true
 
-  '@rexezuge/web@1.9.4':
-    resolution: {integrity: sha512-dr8MkcE6MvndPyJDcyMYcjE4M9mqYA2JMIsfjibKSmwtg8Q7cOadx6xYR/HOAUtBI+Mw9LMK8QKo2CEAjLYfoA==}
+  '@rexezuge/d1@1.14.0':
+    resolution: {integrity: sha512-CQoe3fWzt01x1uWh5IY9/scEUPMyXLIQHtyBjHNLOWVwtGAxYMSUh5obiEPLhl1TzoEUrGNtKylo1VG8A3V4mg==}
+
+  '@rexezuge/errors@1.14.0':
+    resolution: {integrity: sha512-Q0JoG2MIrD/YHK3ffQE8glKEw4Y/rN6vDnalPwmEO37kW+YoEYhZu57Esh75GypC+n7dOZIM6QUpZNZDzlmcXA==}
+
+  '@rexezuge/http@1.14.0':
+    resolution: {integrity: sha512-f+eTF4coVIPwURdZPCz5o2coFFbt0CgzsJsTImNhn7Oacq7MmzDXOBuT+OHtWnNE6lfHigLPaJ4ocmixtcRBXQ==}
     peerDependencies:
+      chanfana: ^3.4.0
+      hono: ^4.13.13
+    peerDependenciesMeta:
+      chanfana:
+        optional: true
+      hono:
+        optional: true
+
+  '@rexezuge/i18n@1.14.0':
+    resolution: {integrity: sha512-08o88nkUS0DnjrrQqaOvgaRv3vF6YkCrujL9OEIZqsEVGdvb459Yzytwgt+f7GvPOj1qOn2L6amQPEcDo8TajQ==}
+
+  '@rexezuge/identity@1.14.0':
+    resolution: {integrity: sha512-oCLHS4GKqlKV8VB6DH0+v23ckU8uIZuMeP6rBI6/Pilj81ea+jzO0BmJYJOTlL1mBWuIBb4ryC+DqGD50foa+w==}
+
+  '@rexezuge/runtime@1.14.0':
+    resolution: {integrity: sha512-VyQUOwTPV4L87qit7sufEHIiVGFrIoConRzEH7Ds9LrYgWjrYCuQtOxkNgPrcdjviBq2EJ+gZ48TGx071h/ikQ==}
+
+  '@rexezuge/shared@1.14.0':
+    resolution: {integrity: sha512-IvDslYB4FD8w/JLm4V3AXQrJryir4EC/BqAWgE0SRv81c+x4hsCElcgJZGH8TQ9yAS11NfL+sYiov7H7bO5OVg==}
+
+  '@rexezuge/testing@1.14.0':
+    resolution: {integrity: sha512-zVsZH6IoMLuUCSAQhHC7TH0u3AY7LCbcBmoJQVSBmUFw4Zr7Uus9Ydlm4n5cuT+V91kVd6slaNSnpkXMFS8z8g==}
+
+  '@rexezuge/web@1.14.0':
+    resolution: {integrity: sha512-zYFW6am1tMdXDB87jluxxWOB3+BIOW7y4CZGLYGgg8gB/Vv4BhDBBWRDmEF7vxbg+4dzpQEOYuhEylftMeQnNA==}
+    peerDependencies:
+      i18next: ^26.0.0 || ^27.0.0
       lucide-react: ^1.49.0
       react: ^19.3.0
       react-dom: ^19.3.0
+      react-i18next: ^17.0.0 || ^18.0.0
     peerDependenciesMeta:
+      i18next:
+        optional: true
       lucide-react:
         optional: true
       react:
         optional: true
       react-dom:
+        optional: true
+      react-i18next:
         optional: true
 
   '@rolldown/binding-android-arm-eabi@1.2.19':
@@ -4039,57 +4054,94 @@ snapshots:
 
   '@poppinss/exception@1.2.3': {}
 
-  '@rexezuge/d1@1.9.4':
-    dependencies:
-      '@rexezuge/errors': 1.9.4
-      '@rexezuge/shared': 1.9.4
+  '@rexezuge/contracts@1.14.0(zod@4.5.4)':
+    optionalDependencies:
+      zod: 4.5.4
 
-  '@rexezuge/errors@1.9.4': {}
+  '@rexezuge/contracts@1.14.0(zod@4.6.7)':
+    optionalDependencies:
+      zod: 4.6.7
 
-  '@rexezuge/http@1.9.4':
+  '@rexezuge/d1@1.14.0':
     dependencies:
-      '@rexezuge/errors': 1.9.4
-      '@rexezuge/shared': 1.9.4
+      '@rexezuge/errors': 1.14.0
+      '@rexezuge/shared': 1.14.0
+
+  '@rexezuge/errors@1.14.0': {}
+
+  '@rexezuge/http@1.14.0(chanfana@3.7.0)(hono@4.13.21)(zod@4.5.4)':
+    dependencies:
+      '@rexezuge/contracts': 1.14.0(zod@4.5.4)
+      '@rexezuge/errors': 1.14.0
+      '@rexezuge/shared': 1.14.0
+      jose: 6.2.18
+    optionalDependencies:
       chanfana: 3.7.0
       hono: 4.13.21
+    transitivePeerDependencies:
+      - zod
+
+  '@rexezuge/http@1.14.0(chanfana@3.7.0)(hono@4.13.21)(zod@4.6.7)':
+    dependencies:
+      '@rexezuge/contracts': 1.14.0(zod@4.6.7)
+      '@rexezuge/errors': 1.14.0
+      '@rexezuge/shared': 1.14.0
       jose: 6.2.18
-
-  '@rexezuge/i18n@1.9.4': {}
-
-  '@rexezuge/identity@1.9.4':
-    dependencies:
-      '@rexezuge/d1': 1.9.4
-      '@rexezuge/errors': 1.9.4
-      '@rexezuge/shared': 1.9.4
-
-  '@rexezuge/runtime@1.9.4': {}
-
-  '@rexezuge/shared@1.9.4': {}
-
-  '@rexezuge/tooling@1.9.4(eslint-config-prettier@10.1.8(eslint@10.15.0(jiti@2.7.0)))(eslint-plugin-prettier@5.5.7(eslint-config-prettier@10.1.8(eslint@10.15.0(jiti@2.7.0)))(eslint@10.15.0(jiti@2.7.0))(prettier@3.10.1))(eslint-plugin-regexp@3.3.3(eslint@10.15.0(jiti@2.7.0)))(eslint-plugin-sonarjs@4.2.2(eslint@10.15.0(jiti@2.7.0)))(eslint-plugin-unicorn@76.0.0(eslint@10.15.0(jiti@2.7.0)))(eslint@10.15.0(jiti@2.7.0))(globals@17.13.0)(jsonc-parser@3.3.1)(prettier@3.10.1)(typescript-eslint@8.74.0(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)(vitest@4.1.11)':
-    dependencies:
-      '@rexezuge/d1': 1.9.4
-      eslint: 10.15.0(jiti@2.7.0)
-      eslint-config-prettier: 10.1.8(eslint@10.15.0(jiti@2.7.0))
-      eslint-plugin-prettier: 5.5.7(eslint-config-prettier@10.1.8(eslint@10.15.0(jiti@2.7.0)))(eslint@10.15.0(jiti@2.7.0))(prettier@3.10.1)
-      eslint-plugin-regexp: 3.3.3(eslint@10.15.0(jiti@2.7.0))
-      eslint-plugin-sonarjs: 4.2.2(eslint@10.15.0(jiti@2.7.0))
-      eslint-plugin-unicorn: 76.0.0(eslint@10.15.0(jiti@2.7.0))
-      globals: 17.13.0
-      jsonc-parser: 3.3.1
-      prettier: 3.10.1
-      typescript: 6.0.3
-      typescript-eslint: 8.74.0(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3)
-      vitest: 4.1.11(@types/node@26.6.4)(@vitest/coverage-v8@4.1.11)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-
-  '@rexezuge/web@1.9.4(lucide-react@1.78.0(@types/react@19.3.0)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      '@rexezuge/errors': 1.9.4
-      '@rexezuge/shared': 1.9.4
     optionalDependencies:
+      chanfana: 3.7.0
+      hono: 4.13.21
+    transitivePeerDependencies:
+      - zod
+
+  '@rexezuge/i18n@1.14.0': {}
+
+  '@rexezuge/identity@1.14.0':
+    dependencies:
+      '@rexezuge/d1': 1.14.0
+      '@rexezuge/errors': 1.14.0
+      '@rexezuge/shared': 1.14.0
+
+  '@rexezuge/runtime@1.14.0': {}
+
+  '@rexezuge/shared@1.14.0': {}
+
+  '@rexezuge/testing@1.14.0(chanfana@3.7.0)(hono@4.13.21)(zod@4.5.4)':
+    dependencies:
+      '@rexezuge/http': 1.14.0(chanfana@3.7.0)(hono@4.13.21)(zod@4.5.4)
+      '@rexezuge/runtime': 1.14.0
+      '@rexezuge/shared': 1.14.0
+    transitivePeerDependencies:
+      - chanfana
+      - hono
+      - zod
+
+  '@rexezuge/web@1.14.0(i18next@26.5.11(typescript@6.0.3))(lucide-react@1.78.0(@types/react@19.3.0)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-i18next@17.1.13(i18next@26.5.11(typescript@6.0.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3))(react@19.3.1)(zod@4.5.4)':
+    dependencies:
+      '@rexezuge/contracts': 1.14.0(zod@4.5.4)
+      '@rexezuge/errors': 1.14.0
+      '@rexezuge/shared': 1.14.0
+    optionalDependencies:
+      i18next: 26.5.11(typescript@6.0.3)
       lucide-react: 1.78.0(@types/react@19.3.0)(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
+      react-i18next: 17.1.13(i18next@26.5.11(typescript@6.0.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
+    transitivePeerDependencies:
+      - zod
+
+  '@rexezuge/web@1.14.0(i18next@26.5.11(typescript@6.0.3))(lucide-react@1.78.0(@types/react@19.3.0)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-i18next@17.1.13(i18next@26.5.11(typescript@6.0.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3))(react@19.3.1)(zod@4.6.7)':
+    dependencies:
+      '@rexezuge/contracts': 1.14.0(zod@4.6.7)
+      '@rexezuge/errors': 1.14.0
+      '@rexezuge/shared': 1.14.0
+    optionalDependencies:
+      i18next: 26.5.11(typescript@6.0.3)
+      lucide-react: 1.78.0(@types/react@19.3.0)(react@19.3.1)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+      react-i18next: 17.1.13(i18next@26.5.11(typescript@6.0.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
+    transitivePeerDependencies:
+      - zod
 
   '@rolldown/binding-android-arm-eabi@1.2.19':
     optional: true
