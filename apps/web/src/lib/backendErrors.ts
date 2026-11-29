@@ -12,6 +12,8 @@ const BACKEND_TYPE_TO_I18N_KEY: Record<string, string> = {
   RateLimited: 'errors.backend.rateLimited',
   MethodNotAllowed: 'errors.backend.methodNotAllowed',
   DatabaseError: 'errors.backend.databaseError',
+  // The kit client types a 503 by its status class, so a retryable `DatabaseError` arrives as this.
+  ServiceUnavailable: 'errors.backend.databaseError',
   InternalServerError: 'errors.backend.internalError',
 };
 
@@ -25,6 +27,7 @@ const BACKEND_TYPE_TO_FALLBACK: Record<string, string> = {
   RateLimited: 'Too Many Requests. Try Again Later.',
   MethodNotAllowed: 'Method Not Allowed.',
   DatabaseError: 'Service Temporarily Unavailable.',
+  ServiceUnavailable: 'Service Temporarily Unavailable.',
   InternalServerError: 'Internal Server Error.',
 };
 

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BackendError, extractErrorMessage } from '~/lib/api';
+import { ServiceError } from '@rexezuge/errors';
+import { extractErrorMessage } from '~/lib/api';
 import { copyEntry, createDirectory, deleteEntry, downloadUrl, listDirectory, moveEntry, uploadFile } from '~/services/davClient';
 
 /**
@@ -128,24 +129,24 @@ describe('error parsing', () => {
   it('reads the AWS envelope', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ Exception: { Type: 'ForbiddenError', Message: 'Not yours.' } }, 403));
     const error = await deleteEntry('alice', 'photos', 'x').catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(BackendError);
-    expect((error as BackendError).message).toBe('Not yours.');
-    expect((error as BackendError).errorType).toBe('ForbiddenError');
-    expect((error as BackendError).status).toBe(403);
+    expect(error).toBeInstanceOf(ServiceError);
+    expect((error as ServiceError).message).toBe('Not yours.');
+    expect((error as ServiceError).type).toBe('ForbiddenError');
+    expect((error as ServiceError).status).toBe(403);
   });
 
   it('reads the legacy {error, message} shape, which the local copy lost', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ error: 'BadRequest', message: 'Legacy wording.' }, 400));
     const error = await deleteEntry('alice', 'photos', 'x').catch((caught: unknown) => caught);
-    expect((error as BackendError).message).toBe('Legacy wording.');
-    expect((error as BackendError).errorType).toBe('BadRequest');
+    expect((error as ServiceError).message).toBe('Legacy wording.');
+    expect((error as ServiceError).type).toBe('BadRequest');
   });
 
   it('surfaces a plain-text WebDAV error, truncated', async () => {
     fetchMock.mockResolvedValue(new Response('Locked', { status: 423 }));
     const error = await deleteEntry('alice', 'photos', 'x').catch((caught: unknown) => caught);
-    expect((error as BackendError).message).toBe('Locked');
-    expect((error as BackendError).status).toBe(423);
+    expect((error as ServiceError).message).toBe('Locked');
+    expect((error as ServiceError).status).toBe(423);
   });
 
   it('never lets an unbounded body become the error message', () => {

@@ -1,23 +1,38 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BackendError, apiGet, getBackendErrorStatus, getBackendErrorType, readJson } from '~/lib/api';
+import { ServiceError } from '@rexezuge/errors';
+import { HttpStatusError } from '@rexezuge/web';
+import { apiGet, getBackendErrorStatus, getBackendErrorType } from '~/lib/api';
 import { toLocalizedErrorMessage } from '~/lib/backendErrors';
 import { formatBytes, formatExpiryTimestamp } from '~/lib/format';
+
+/**
+ * Reads one response through the SPA's JSON client, as a service call would.
+ */
+async function readJson(response: Response): Promise<unknown> {
+  vi.stubGlobal('fetch', () => Promise.resolve(response));
+  try {
+    return await apiGet('/x');
+  } finally {
+    vi.unstubAllGlobals();
+  }
+}
 
 describe('backend error extraction', () => {
   const json = (body: unknown, status = 400): Response => Response.json(body, { status, headers: { 'Content-Type': 'application/json' } });
 
   it('reads the AWS envelope', async () => {
     const error = await readJson(json({ Exception: { Type: 'notFound', Message: 'gone' } }, 404)).catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(BackendError);
-    expect(getBackendErrorType(error)).toBe('notFound');
+    expect(error).toBeInstanceOf(ServiceError);
+    // The kit client types a 404 by its status class, not by the server's `Type` string.
+    expect(getBackendErrorType(error)).toBe('NotFound');
     expect(getBackendErrorStatus(error)).toBe(404);
-    expect((error as BackendError).message).toBe('gone');
+    expect((error as ServiceError).message).toBe('gone');
   });
 
   it('reads the legacy shape', async () => {
     const error = await readJson(json({ error: 'BadRequest', message: 'bad' })).catch((e: unknown) => e);
     expect(getBackendErrorType(error)).toBe('BadRequest');
-    expect((error as BackendError).message).toBe('bad');
+    expect((error as ServiceError).message).toBe('bad');
   });
 
   it('surfaces a plain-text body', async () => {
@@ -28,12 +43,12 @@ describe('backend error extraction', () => {
   });
 
   it('falls back to the status line for an empty error body', async () => {
-    await expect(readJson(new Response('', { status: 500 }))).rejects.toMatchObject({ message: 'HTTP 500' });
+    await expect(readJson(new Response('', { status: 500 }))).rejects.toMatchObject({ status: 500, type: 'InternalServerError' });
   });
 
   it('returns undefined for 204 instead of throwing SyntaxError', async () => {
     // `response.json()` threw `Unexpected end of JSON input` here, and because
-    // that is not a BackendError a successful credential revoke reported
+    // that is not a ServiceError a successful credential revoke reported
     // "Failed To Revoke Credential".
     await expect(readJson(new Response(null, { status: 204 }))).resolves.toBeUndefined();
   });
@@ -42,8 +57,8 @@ describe('backend error extraction', () => {
     await expect(readJson(new Response('', { status: 200 }))).resolves.toBeUndefined();
   });
 
-  it('raises a BackendError for a non-JSON 200 body', async () => {
-    await expect(readJson(new Response('<html>oops</html>', { status: 200 }))).rejects.toBeInstanceOf(BackendError);
+  it('raises a ServiceError for a non-JSON 200 body', async () => {
+    await expect(readJson(new Response('<html>oops</html>', { status: 200 }))).rejects.toBeInstanceOf(ServiceError);
   });
 
   it('parses a valid success body', async () => {
@@ -52,13 +67,13 @@ describe('backend error extraction', () => {
 });
 
 describe('error accessors', () => {
-  it('reads type and status off a BackendError', () => {
-    const error = new BackendError('nope', 'NotFound', 404);
+  it('reads type and status off a ServiceError', () => {
+    const error = new HttpStatusError(404, 'nope', 'NotFound');
     expect(getBackendErrorType(error)).toBe('NotFound');
     expect(getBackendErrorStatus(error)).toBe(404);
   });
 
-  it('returns null for a non-BackendError', () => {
+  it('returns null for a non-ServiceError', () => {
     expect(getBackendErrorType(new Error('plain'))).toBeNull();
     expect(getBackendErrorStatus(new Error('plain'))).toBeNull();
   });
@@ -69,7 +84,7 @@ describe('localized error messages', () => {
     opts ? `${fallback ?? key}` : (fallback ?? key)) as never;
 
   it('uses the mapped i18n key when the backend type is known', () => {
-    const message = toLocalizedErrorMessage(t, new BackendError('gone', 'NotFound', 404), 'errors.generic', 'Generic');
+    const message = toLocalizedErrorMessage(t, new HttpStatusError(404, 'gone', 'NotFound'), 'errors.generic', 'Generic');
     expect(message).toBeTruthy();
     expect(message).not.toBe('gone');
   });
@@ -79,21 +94,21 @@ describe('localized error messages', () => {
     // duplicate bucket name, the 10-credential cap, and the 50 MB upload cap all
     // surfaced with no information at all — even though the backend had sent a
     // specific `Exception.Message`. Localized first, server detail second.
-    expect(toLocalizedErrorMessage(t, new BackendError('Volume already exists', 'Conflict', 400), 'errors.generic', 'Generic')).toBe(
+    expect(toLocalizedErrorMessage(t, new HttpStatusError(400, 'Volume already exists', 'Conflict'), 'errors.generic', 'Generic')).toBe(
       'Conflict. (Volume already exists)',
     );
   });
 
   it('does not double a message that merely restates the localized text', () => {
-    expect(toLocalizedErrorMessage(t, new BackendError('Conflict', 'Conflict', 409), 'errors.generic', 'Generic')).toBe('Conflict.');
+    expect(toLocalizedErrorMessage(t, new HttpStatusError(409, 'Conflict', 'Conflict'), 'errors.generic', 'Generic')).toBe('Conflict.');
   });
 
   it('falls back for an unknown backend type', () => {
-    const message = toLocalizedErrorMessage(t, new BackendError('weird', 'Teapot', 418), 'errors.generic', 'Generic');
+    const message = toLocalizedErrorMessage(t, new HttpStatusError(418, 'weird', 'Teapot'), 'errors.generic', 'Generic');
     expect(message).toBeTruthy();
   });
 
-  it('appends the detail for a non-BackendError too', () => {
+  it('appends the detail for a non-ServiceError too', () => {
     expect(toLocalizedErrorMessage(t, new Error('boom'), 'errors.generic', 'Generic')).toBe('Generic (boom)');
   });
 

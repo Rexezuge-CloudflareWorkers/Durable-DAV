@@ -1,21 +1,23 @@
-class BackendError extends Error {
-  readonly errorType: string | null;
-  readonly status: number;
+import { ServiceError } from '@rexezuge/errors';
+import { HttpStatusError, createApiClient } from '@rexezuge/web';
+import type { QueryParams } from '@rexezuge/web';
 
-  constructor(message: string, errorType: string | null, status: number) {
-    super(message);
-    this.name = 'BackendError';
-    this.errorType = errorType;
-    this.status = status;
-  }
-}
+/**
+ * The SPA's JSON client: the kit's `createApiClient` over same-origin `fetch`.
+ *
+ * Failures are `ServiceError`s (status and `type` from the server's
+ * `{Exception:{Type,Message}}` envelope), 204 and empty bodies resolve to
+ * `undefined`, and a body that is not JSON is a typed error rather than a
+ * `SyntaxError`. Bookmarks are off: this worker opens no D1 session per request.
+ */
+const apiClient = createApiClient((input, init) => fetch(input, init), { bookmarks: false });
 
 function getBackendErrorType(error: unknown): string | null {
-  return error instanceof BackendError ? error.errorType : null;
+  return error instanceof ServiceError ? error.type : null;
 }
 
 function getBackendErrorStatus(error: unknown): number | null {
-  return error instanceof BackendError ? error.status : null;
+  return error instanceof ServiceError ? error.status : null;
 }
 
 function extractErrorMessage(payloadText: string, status: number): { message: string; type: string | null } {
@@ -51,69 +53,38 @@ function extractErrorMessage(payloadText: string, status: number): { message: st
   return { message: truncate(payloadText) || `HTTP ${status}`, type: null };
 }
 
-export async function readJson<T>(response: Response): Promise<T> {
-  if (!response.ok) {
-    const text = await response.text();
-    const { message, type } = extractErrorMessage(text, response.status);
-    throw new BackendError(message, type, response.status);
-  }
-  // A 204 — or an empty body from an edge error page — has no JSON to parse.
-  // `response.json()` threw `SyntaxError: Unexpected end of JSON input`, and
-  // because that is not a `BackendError` the caller reported a generic failure
-  // for an operation that had actually succeeded (e.g. credential revoke).
-  if (response.status === 204) return undefined as T;
-  const text = await response.text();
-  if (text.trim() === '') return undefined as T;
-  try {
-    return JSON.parse(text) as T;
-  } catch {
-    throw new BackendError(`HTTP ${response.status}: response body was not JSON`, null, response.status);
-  }
+/**
+ * A failed non-JSON response (the DAV plane) as the same error the JSON client throws.
+ *
+ * TODO(sdk): `@rexezuge/web` decodes error bodies inside `createApiClient` and exports neither the decoder nor
+ * `toServiceError`, so this keeps a local copy of the three-dialect parser for responses the client cannot read
+ * (the XML multistatus plane). Proposed fix: export `serviceErrorFromResponse(response, { maxErrorMessageLength })`.
+ */
+export async function failureFrom(response: Response): Promise<ServiceError> {
+  const text = await response.text().catch(() => '');
+  const { message, type } = extractErrorMessage(text, response.status);
+  return new HttpStatusError(response.status, message, type);
 }
 
 export async function readDav(response: Response): Promise<string> {
-  if (!response.ok && response.status !== 207) {
-    const text = await response.text().catch(() => '');
-    const { message, type } = extractErrorMessage(text, response.status);
-    throw new BackendError(message, type, response.status);
-  }
+  if (!response.ok && response.status !== 207) throw await failureFrom(response);
   return response.text();
 }
 
-function buildQuery(params: Record<string, string | string[] | undefined>): string {
-  const p = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    if (value === undefined || value === '') continue;
-    if (Array.isArray(value)) {
-      for (const v of value) p.append(key, v);
-    } else {
-      p.set(key, value);
-    }
-  }
-  return p.toString();
-}
-
-export async function apiGet<T>(path: string, params?: Record<string, string | string[] | undefined>): Promise<T> {
-  const qs = params ? buildQuery(params) : '';
-  return readJson<T>(await fetch(qs ? `${path}?${qs}` : path));
+export async function apiGet<T>(path: string, params?: QueryParams): Promise<T> {
+  return apiClient.get<T>(path, params);
 }
 
 export async function apiPost<T>(path: string, body?: unknown, method = 'POST'): Promise<T> {
-  return readJson<T>(
-    await fetch(path, {
-      method,
-      headers: { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    }),
-  );
+  return apiClient.request<T>(path, { method, body });
 }
 
 export async function apiDelete<T>(path: string): Promise<T> {
-  return readJson<T>(await fetch(path, { method: 'DELETE' }));
+  return apiClient.delete<T>(path);
 }
 
 export async function apiPatch<T>(path: string, body?: unknown): Promise<T> {
-  return apiPost<T>(path, body, 'PATCH');
+  return apiClient.patch<T>(path, body);
 }
 
-export { BackendError, extractErrorMessage, getBackendErrorStatus, getBackendErrorType };
+export { apiClient, extractErrorMessage, getBackendErrorStatus, getBackendErrorType };
