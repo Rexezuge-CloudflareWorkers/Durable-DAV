@@ -25,7 +25,7 @@
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "0.23.0",
-    "@rexezuge/cli": "link:../SDK/packages/cli",
+    "@rexezuge/cli": "catalog:",
     "@rexezuge/d1": "catalog:",
     "@rexezuge/errors": "catalog:",
     "@rexezuge/i18n": "catalog:",
@@ -34,7 +34,7 @@
     "@rexezuge/runtime": "catalog:",
     "@rexezuge/shared": "catalog:",
     "@rexezuge/testing": "catalog:",
-    "@rexezuge/tooling": "link:../SDK/packages/tooling",
+    "@rexezuge/tooling": "catalog:",
     "@rexezuge/web": "catalog:",
     "@testing-library/jest-dom": "7.0.1",
     "@testing-library/react": "16.3.3",
