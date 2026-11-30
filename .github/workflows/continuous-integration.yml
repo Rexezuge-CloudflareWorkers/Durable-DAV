@@ -16,7 +16,6 @@ jobs:
       contents: write
       pull-requests: write
     uses: Rexezuge-CloudflareWorkers/SDK/.github/workflows/worker-ci.yml@v1
-    secrets: inherit
     with:
       # The same call-site and tag checks the repo's former validate:locales script ran.
       locales-args: --dir apps/web/src/locales --call-sites apps/web/src --tags apps/web/src/i18n.ts
