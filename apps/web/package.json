@@ -12,7 +12,6 @@
     "@durable-dav/contracts": "workspace:*",
     "@rexezuge/errors": "catalog:",
     "@rexezuge/web": "catalog:",
-    "clsx": "2.1.1",
     "i18next": "^26.5.11",
     "lucide-react": "1.78.0",
     "react": "19.3.1",
