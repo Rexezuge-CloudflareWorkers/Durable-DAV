@@ -63,6 +63,24 @@ describe('DAV file plane (/user/volumes/:owner/:volume/files/*)', () => {
     expect(res.status).toBe(201);
   });
 
+  it('takes any content type, or none, on a write (the plane is the one `allow: any` rule)', async () => {
+    const typed = await call(filesUrl('picture.png'), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'image/png' },
+      body: 'not-really-a-png',
+    });
+    expect(typed.status).toBe(201);
+    const untyped = await call(filesUrl('untyped.bin'), { method: 'PUT', body: new Uint8Array([1, 2, 3]) });
+    expect(untyped.status).toBe(201);
+    // The rule is for the file plane only: the neighbouring JSON path still answers 415 to an image.
+    const json = await call(`/user/volumes/${OWNER}/${VOLUME}/credentials`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'image/png', Origin: SITE_ORIGIN },
+      body: '{}',
+    });
+    expect(json.status).toBe(415);
+  });
+
   it('takes a body above 1 MiB (declared Content-Length) that the JSON ceiling would refuse', async () => {
     const body = 'x'.repeat(ONE_MIB + 1024);
     const res = await call(filesUrl('big.bin'), {
