@@ -1,17 +1,14 @@
 import { Tokens } from '@durable-dav/backend-services/composition';
 import { userContract } from '@durable-dav/contracts';
-import { registerContract } from '@rexezuge/http/hono';
-import type { ApiApp as KitApiApp } from '@rexezuge/http/hono';
+import type { RawRoutes } from '@rexezuge/http/hono';
 import { BaseRoute } from '@/endpoints/IBaseRoute';
-import type { ApiApp, ApiContext, ApiEnv } from '@/types/ApiContext';
+import type { ApiContext, ApiEnv } from '@/types/ApiContext';
 import { invalidateVolumeCaches, invalidateVolumeListCache } from './DavReadCache';
 import { moveVolumeDosForRename, splitFull } from './VolumeMove';
 import { requireUser, withErrorMapping } from './VolumeScopedRoute';
 import { createLogger } from '@rexezuge/runtime';
 
 const logger = createLogger('user', 'Rexezuge-CloudflareWorkers/Durable-DAV');
-
-type App = ApiApp;
 
 /**
  * How many owned volumes the pre-rename snapshot will collect.
@@ -198,9 +195,9 @@ async function handleUserProfile(c: ApiContext, requested: string): Promise<Resp
   return typeof resolved === 'string' && resolved !== '' ? c.json({ username: resolved }) : BaseRoute.jsonError(c, 'User not found', 404);
 }
 
-function registerUserProfileRoutes(app: App): void {
-  // `app` is the kit's chanfana router, typed here as the plain Hono every route file takes.
-  registerContract(app as unknown as KitApiApp<Env, ApiEnv['Variables']>, userContract, {
+function registerUserProfileRoutes(kit: RawRoutes<Env, ApiEnv['Variables']>): void {
+  // The kit's own `registerContract`, bound to this app's `Env` and variables by `createApiApp` (no cast on the router).
+  kit.registerContract(userContract, {
     me: (_input, c) => withErrorMapping(c, () => handleMe(c)),
     renameUsername: (input, c) => withErrorMapping(c, () => handleRenameUsername(c, input.body.username)),
     profile: (input, c) => withErrorMapping(c, () => handleUserProfile(c, input.params.username)),
