@@ -41,7 +41,8 @@ const baseConfig = defineIntegrationVitestConfig({
 });
 
 /**
- * TODO(sdk): under vitest-pool-workers, a guard rejection the kit throws on purpose (403 origin, 415 content type, 413
+ * TODO(sdk): still occurs on 1.18.0 (9 reports across 20 files, with the cancel-on-reject and the kit's own size cap in
+ * place; the stack ends in `requestGuards.js` / `hono/hardening.js`). Under vitest-pool-workers, a guard rejection the kit throws on purpose (403 origin, 415 content type, 413
  * body size) is also reported as an unhandled rejection, although `app.onError` has already answered the request with
  * the right envelope. A bare `createApiApp` driven through `app.fetch` does not report it, so the trigger is in the
  * worker path; it was not isolated. Vitest fails the run on it, so a `ServiceError` with a 4xx `status` is dropped
