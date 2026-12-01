@@ -5,8 +5,8 @@ import { RESERVED_NAMESPACE_NAMES } from '@durable-dav/shared';
  *
  * Anchored and as narrow as the two routes in `VolumeBrowserRoutes` (`.../files` and `.../files/*`); the other
  * `/user/volumes/...` paths are JSON and keep every guard. The plane carries XML and file bytes, is authenticated by DAV
- * credentials rather than ambient cookies (so CSRF does not apply), and is excluded from the content-type and origin
- * guards for exactly that reason.
+ * credentials rather than ambient cookies (so CSRF does not apply), so it takes any content type (`allowByPath` with
+ * `allow: 'any'`, the body cap still applies) and is excluded from the origin guard for exactly that reason.
  */
 const DAV_FILES: RegExp = /^\/user\/volumes\/[^/]+\/[^/]+\/files(?:\/.*)?$/;
 

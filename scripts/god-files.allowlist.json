@@ -1,10 +1,10 @@
 [
-  "apps/background/src/replication/ReplicationRunner.ts",
-  "apps/background/src/dav/DavRepository.ts",
-  "apps/background/src/DavVolumeWorker.ts",
-  "apps/web/src/views/volume/useVolumeMutations.ts",
-  "apps/background/src/replication/remote/DavHttpRemote.ts",
-  "apps/web/src/views/VolumeView.tsx",
-  "packages/backend-services/src/replication/buildReplicationPlan.ts",
-  "apps/api/src/workers/routes/DavReadCache.ts"
+  { "file": "apps/background/src/replication/ReplicationRunner.ts", "lines": 374 },
+  { "file": "apps/background/src/dav/DavRepository.ts", "lines": 328 },
+  { "file": "apps/background/src/DavVolumeWorker.ts", "lines": 325 },
+  { "file": "apps/web/src/views/volume/useVolumeMutations.ts", "lines": 318 },
+  { "file": "apps/background/src/replication/remote/DavHttpRemote.ts", "lines": 316 },
+  { "file": "apps/web/src/views/VolumeView.tsx", "lines": 308 },
+  { "file": "packages/backend-services/src/replication/buildReplicationPlan.ts", "lines": 338 },
+  { "file": "apps/api/src/workers/routes/DavReadCache.ts", "lines": 307 }
 ]

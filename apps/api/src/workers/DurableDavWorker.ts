@@ -42,15 +42,19 @@ class DurableDavWorker extends AbstractEntrypointWorker {
             { match: isDavVolumePath, maxBytes: MAX_REQUEST_BODY_BYTES },
           ],
         },
-        // The DAV file plane carries XML and authenticates with DAV credentials, not ambient cookies, so neither CSRF
-        // guard applies to it. Every other `/user/*` path keeps both; a mutation without Origin/Referer is rejected.
-        contentType: { paths: ['/user/*'], exclude: [DAV_FILES] },
+        // The DAV file plane carries XML and file bytes of any type (a `PUT` may be an image, an archive, or have no type
+        // at all) and authenticates with DAV credentials, not ambient cookies, so neither CSRF guard applies to it. Its
+        // content-type rule is the explicit `'any'`: the type check is skipped there and only there, while the body cap
+        // and the method guard still apply. Every other `/user/*` path keeps JSON-only and the origin guard; a mutation
+        // without Origin/Referer is rejected.
+        contentType: { paths: ['/user/*'], allowByPath: [{ match: DAV_FILES, allow: 'any' }] },
         origin: { paths: ['/user/*'], exclude: [DAV_FILES], allowedOrigins: allowedOriginsFromEnv },
       },
       rateLimits: [...RATE_LIMIT_DEFS],
       hooks: { beforeAuth: [scopeMiddleware] },
       auth: { '/user/*': MiddlewareHandlers.userAuthentication() },
-      routes: (app, { hono }) => {
+      routes: (app, kit) => {
+        const { hono } = kit;
         const routes = app as unknown as ApiApp;
         routes.get('/health', (c) => c.json({ ok: true, service: 'durable-dav' }));
 
@@ -66,7 +70,7 @@ class DurableDavWorker extends AbstractEntrypointWorker {
         registerVolumeBrowserRoutes(hono);
         registerCredentialRoutes(routes);
         registerReplicationRoutes(routes);
-        registerUserProfileRoutes(routes);
+        registerUserProfileRoutes(kit);
 
         // Volume paths always go to the DO. The SPA's HTML content negotiation is
         // gone, so a browser navigation to a collection gets the DO's own small

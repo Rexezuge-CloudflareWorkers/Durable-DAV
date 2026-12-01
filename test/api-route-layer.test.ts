@@ -89,10 +89,10 @@ describe('security headers', () => {
   it('adds a CSP only to an HTML document', async () => {
     const html = await runApp((a) => a.get('/x', (c) => c.html('<h1>hi</h1>')), 'https://h/x');
     const csp = html.headers.get('Content-Security-Policy') ?? '';
-    // The SPA ships inline scripts/styles, so `unsafe-inline` for those two is
-    // required; `frame-ancestors 'none'` and `object-src 'none'` are the parts
-    // that must not be negotiable.
-    expect(csp).toContain("script-src 'self' 'unsafe-inline'");
+    // The kit's default (1.19+): scripts only from this origin, never inline. No document this worker serves carries an
+    // inline script. `frame-ancestors 'none'` and `object-src 'none'` are the parts that must not be negotiable.
+    expect(csp).toContain("script-src 'self'");
+    expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("base-uri 'self'");
