@@ -7,10 +7,10 @@ import { createLogger } from '@rexezuge/runtime';
  * credentials, no plain `http` outside loopback. An entry that fails validation is dropped (and logged), never
  * widened: a typo must make the guard stricter, not looser. The worker's own origin is always trusted by the kit.
  */
-function parseAllowedOrigins(raw: string | undefined): { origins: string[]; rejected: string[] } {
+function parseAllowedOrigins(raw: string | undefined = ''): { origins: string[]; rejected: string[] } {
   const origins: string[] = [];
   const rejected: string[] = [];
-  for (const entry of (raw ?? '').split(',')) {
+  for (const entry of raw.split(',')) {
     const candidate = entry.trim();
     if (candidate === '') continue;
     const origin = exactOrigin(candidate);

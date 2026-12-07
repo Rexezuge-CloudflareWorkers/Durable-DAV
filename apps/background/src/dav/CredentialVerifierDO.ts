@@ -136,9 +136,9 @@ class CredentialVerifierDO extends DurableObject<Env> {
     const username = typeof body.username === 'string' ? body.username : '';
     const password = typeof body.password === 'string' ? body.password : '';
     const passwordHash = typeof body.passwordHash === 'string' ? body.passwordHash : '';
-    return !username || !password || !passwordHash
-      ? new Response('Bad Request', { status: 400 })
-      : Response.json(await this.verify(username, password, passwordHash));
+    return username && password && passwordHash
+      ? Response.json(await this.verify(username, password, passwordHash))
+      : new Response('Bad Request', { status: 400 });
   }
 
   private async verify(username: string, password: string, passwordHash: string): Promise<VerifyResponseBody> {
