@@ -88,7 +88,7 @@ function splitVolumePath(pathname: string): { owner: string; volume: string; inn
   });
   if (parts.length < 2) return null;
   const [owner, volume, ...rest] = parts;
-  return !owner || !volume ? null : { owner, volume, innerPath: rest.join('/') };
+  return owner && volume ? { owner, volume, innerPath: rest.join('/') } : null;
 }
 
 export {

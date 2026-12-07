@@ -4,7 +4,7 @@ import { DAV_FILES, isDavVolumePath } from '../apps/api/src/workers/davFilesPlan
 
 describe('parseAllowedOrigins', () => {
   it('is empty when unset or blank (only the Worker own origin is trusted)', () => {
-    expect(parseAllowedOrigins(undefined)).toEqual({ origins: [], rejected: [] });
+    expect(parseAllowedOrigins()).toEqual({ origins: [], rejected: [] });
     expect(parseAllowedOrigins(' , ')).toEqual({ origins: [], rejected: [] });
   });
 
