@@ -13,8 +13,8 @@ catalogs:
       specifier: 1.22.1
       version: 1.22.1
     '@rexezuge/d1':
-      specifier: 1.22.1
-      version: 1.22.1
+      specifier: 2.0.0
+      version: 2.0.0
     '@rexezuge/errors':
       specifier: 1.22.1
       version: 1.22.1
@@ -62,7 +62,7 @@ importers:
         version: 1.22.1(chanfana@3.7.0)(eslint-config-prettier@10.1.8(eslint@10.15.0(jiti@2.7.0)))(eslint-plugin-prettier@5.5.7(eslint-config-prettier@10.1.8(eslint@10.15.0(jiti@2.7.0)))(eslint@10.15.0(jiti@2.7.0))(prettier@3.10.1))(eslint-plugin-regexp@3.3.3(eslint@10.15.0(jiti@2.7.0)))(eslint-plugin-sonarjs@4.2.3(eslint@10.15.0(jiti@2.7.0)))(eslint-plugin-unicorn@78.0.0(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.15.0(jiti@2.7.0))(globals@17.13.0)(hono@4.13.23)(prettier@3.10.1)(typescript-eslint@8.74.0(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)(vitest@4.1.11)(zod@4.6.7)
       '@rexezuge/d1':
         specifier: 'catalog:'
-        version: 1.22.1
+        version: 2.0.0
       '@rexezuge/errors':
         specifier: 'catalog:'
         version: 1.22.1
@@ -206,7 +206,7 @@ importers:
         version: link:../../packages/webdav
       '@rexezuge/d1':
         specifier: 'catalog:'
-        version: 1.22.1
+        version: 2.0.0
       '@rexezuge/errors':
         specifier: 'catalog:'
         version: 1.22.1
@@ -335,7 +335,7 @@ importers:
         version: link:../shared
       '@rexezuge/d1':
         specifier: 'catalog:'
-        version: 1.22.1
+        version: 2.0.0
       '@rexezuge/identity':
         specifier: 'catalog:'
         version: 1.22.1
@@ -379,7 +379,7 @@ importers:
         version: link:../shared
       '@rexezuge/d1':
         specifier: 'catalog:'
-        version: 1.22.1
+        version: 2.0.0
       '@rexezuge/errors':
         specifier: 'catalog:'
         version: 1.22.1
@@ -1534,8 +1534,14 @@ packages:
   '@rexezuge/d1@1.22.1':
     resolution: {integrity: sha512-JUrcusnpk7CTD7whxSO+ghGfO1lk0D7ZJG7nS3IIUyfQuFX04w9xjyn5aHcyIhAn0bjMZilnNL45ZjBv1aPMdw==}
 
+  '@rexezuge/d1@2.0.0':
+    resolution: {integrity: sha512-urS6P0KfWfc3noDPhqUyNamgohX9HOEElaXl1eWllmTuP/8wkAVeBbqfCgRVRgTEZ3CI8uM4wNR+ymaK1PjQ8Q==}
+
   '@rexezuge/errors@1.22.1':
     resolution: {integrity: sha512-IxAkoVerf/zMNCfjE5lRWCvIKuYMFvuMB0SGhG2r8Ox/BOodKJ6NPyI0hAphHdevVUv8D9W9vQmK8WV+2AN91w==}
+
+  '@rexezuge/errors@2.0.0':
+    resolution: {integrity: sha512-JnprCrjzutqe1RqpABvZoyH4mmlcW4X02wbeL0BmGaMJ66irg+lZ7uVqkBJw4G6tUmBbsXWrF3vHYKMSxhG7Aw==}
 
   '@rexezuge/http@1.22.1':
     resolution: {integrity: sha512-mSygnmp69u+VUaJpLmSkEQ+494qSYnIctUs/Bk8u/+BciZ1whrFJXmeIK6MA4bdF1wiAfjjaUSQ1EJAVRilISA==}
@@ -1562,6 +1568,9 @@ packages:
 
   '@rexezuge/shared@1.22.1':
     resolution: {integrity: sha512-BvtdJNb5/W+0hSWquLCsYX8z5CCELGvE+Kq7f88TXa+LFYcQTPs2nKSjOXSdU8fJ3485hHNAryGnBtt2mc00XQ==}
+
+  '@rexezuge/shared@2.0.0':
+    resolution: {integrity: sha512-gFk2rlSjOWQ4iawny5QzO6rmpGhrx7fZuLvC7ZD2OTP4zLlZ+ENarTlJirP2JTl1Uh8xk+dP/+UcsUiiFQIjDQ==}
 
   '@rexezuge/testing@1.22.1':
     resolution: {integrity: sha512-eJsf5tkVsugbkuUZB97X5q2dKlkm3JnRYwZ10Q82OnLk9PKgRpBvJvZIXpMk+bYlABxG6+i/zrP/+Ax1MvHlOg==}
@@ -4239,7 +4248,14 @@ snapshots:
       '@rexezuge/errors': 1.22.1
       '@rexezuge/shared': 1.22.1
 
+  '@rexezuge/d1@2.0.0':
+    dependencies:
+      '@rexezuge/errors': 2.0.0
+      '@rexezuge/shared': 2.0.0
+
   '@rexezuge/errors@1.22.1': {}
+
+  '@rexezuge/errors@2.0.0': {}
 
   '@rexezuge/http@1.22.1(chanfana@3.7.0)(hono@4.13.23)(zod@4.6.7)':
     dependencies:
@@ -4265,6 +4281,8 @@ snapshots:
       '@rexezuge/shared': 1.22.1
 
   '@rexezuge/shared@1.22.1': {}
+
+  '@rexezuge/shared@2.0.0': {}
 
   '@rexezuge/testing@1.22.1(chanfana@3.7.0)(hono@4.13.23)(zod@4.6.7)':
     dependencies:
