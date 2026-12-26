@@ -50,7 +50,7 @@
     "eslint-plugin-sonarjs": "4.2.3",
     "eslint-plugin-unicorn": "78.0.0",
     "globals": "17.15.1",
-    "hono": "4.13.23",
+    "hono": "4.13.26",
     "i18next": "^27.2.11",
     "jsdom": "31.0.1",
     "jsonc-parser": "3.3.1",
