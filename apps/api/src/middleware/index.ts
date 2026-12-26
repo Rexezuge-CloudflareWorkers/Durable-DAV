@@ -1,7 +1,7 @@
 export { MiddlewareHandlers } from './MiddlewareHandlers';
 export type { RequestContext } from './MiddlewareHandlers';
 export { scopeMiddleware } from './scopeMiddleware';
-export { rateLimit, clientIp, resetRateLimitForTests } from '@rexezuge/http';
+export { rateLimit, clientIp } from '@rexezuge/http';
 export type { RateLimitContext, RateLimitHandler, RateLimitOptions } from '@rexezuge/http';
 export { RATE_LIMIT_DEFS, registerRateLimits } from './rateLimitConfig';
 export {
