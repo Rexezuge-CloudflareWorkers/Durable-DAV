@@ -6,7 +6,8 @@
  * only thing that makes them worth keeping.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { KvCache, resetBreakerForTests } from '@rexezuge/runtime';
+import { KvCache } from '@rexezuge/runtime';
+import { resetBreakerForTests } from '@rexezuge/runtime/testing';
 import { DavConditionalGuard } from '../apps/background/src/dav/DavConditionalGuard';
 import { DatabaseError, NotFoundError } from '@rexezuge/errors';
 import { VerificationCache } from '../apps/background/src/dav/CredentialVerifierDO';

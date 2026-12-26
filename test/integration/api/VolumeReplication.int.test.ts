@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeAll, beforeEach } from 'vitest';
 import { env } from 'cloudflare:test';
-import { resetRateLimitForTests } from '../../../apps/api/src/middleware/index';
+import { resetRateLimitForTests } from '@rexezuge/http/testing';
 import { setupIntegrationTest, ensureUser, siteFetch } from '../helpers/setup';
 import { DavReplicationDAO } from '../../../packages/backend-data/src/dao/DavReplicationDAO';
 

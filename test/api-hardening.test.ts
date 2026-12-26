@@ -1,7 +1,8 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 // eslint-disable-next-line rexezuge/restricted-import -- unit tests mount one route-layer handler on a bare Hono app; they never build the worker app
 import { Hono } from 'hono';
-import { RATE_LIMIT_DEFS, registerRateLimits, resetRateLimitForTests, clientIp, rateLimit } from '../apps/api/src/middleware';
+import { resetRateLimitForTests } from '@rexezuge/http/testing';
+import { RATE_LIMIT_DEFS, registerRateLimits, clientIp, rateLimit } from '../apps/api/src/middleware';
 import { invalidatesReadCache } from '../apps/api/src/workers/routes/DavReadCache';
 import { acceptsHtml as acceptsHtmlForTest } from '../apps/api/src/workers/acceptsHtml';
 import { MAX_XML_BODY_BYTES, readCappedBody, readCappedText, exceedsDeclaredLength } from '@durable-dav/webdav';

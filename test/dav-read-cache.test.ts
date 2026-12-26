@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { KvCache, resetBreakerForTests } from '@rexezuge/runtime';
+import { KvCache } from '@rexezuge/runtime';
+import { resetBreakerForTests } from '@rexezuge/runtime/testing';
 import type { KvNamespaceLike } from '@rexezuge/runtime';
 import { buildKvKey, clampTtl, digest128, KV_DOMAINS } from '@rexezuge/runtime';
 import { Tokens, createRequestScope } from '@durable-dav/backend-services/composition';
