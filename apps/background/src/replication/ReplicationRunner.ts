@@ -13,6 +13,7 @@ import { collectSlice } from './collectSlice';
 import type { LocalReplicaStub } from './collectSlice';
 import { PlanExecutor, truncate } from './PlanExecutor';
 import { buildRemote, siblingVolumeKey } from './buildRemote';
+import { reconcilePassState } from './reconcilePass';
 
 const logger = createLogger('Replication');
 
@@ -62,6 +63,7 @@ interface ReplicationRunnerDeps {
  * - `buildReplicationPlan` (`backend-services`) — what should happen, as a pure
  *   function over three arrays.
  * - `PlanExecutor` — the bytes, and the post-pass base write.
+ * - `reconcilePassState` — whether a parked pass is resumed or abandoned.
  *
  * ## The deletion gate
  *
@@ -76,9 +78,11 @@ interface ReplicationRunnerDeps {
  * `CronTasksWorker` runs every task in one Durable Object invocation with a bounded
  * CPU and wall-clock budget. A two-way sync of a large bucket fits in neither, so
  * each tick visits `REPLICATION_SLICE_PATHS` collections, records where it stopped,
- * and the next tick continues. `REPLICATION_PASS_MAX_MS` bounds how long a pass may
- * stay open: one wedged on a single erroring path would otherwise defer every
- * deletion in the tree forever with nothing to report.
+ * and the next tick continues — the sweep keeps an open pass due on every tick
+ * regardless of the replication's interval (`listDue`), because the interval
+ * spaces passes, not slices. `REPLICATION_PASS_MAX_MS` bounds how long a pass may
+ * go without a recorded slice: one wedged on a single erroring path would otherwise
+ * defer every deletion in the tree forever with nothing to report.
  */
 class ReplicationRunner {
   private readonly config: AppConfiguration;
@@ -127,7 +131,12 @@ class ReplicationRunner {
     const startedAt = Date.now();
 
     try {
-      const resumeFrom = await this.reconcilePassState(now);
+      const resumeFrom = await reconcilePassState({
+        row: this.row,
+        replicationDAO: this.replicationDAO,
+        staleSeconds: Math.floor(this.config.getReplicationPassMaxMs() / 1000),
+        now,
+      });
       const remote = await buildRemote({
         env: this.env,
         row: this.row,
@@ -166,7 +175,12 @@ class ReplicationRunner {
         remote,
         replicationId: this.row.replication_id,
         slice,
-        deadlineMs: startedAt + this.config.getReplicationSliceMs(),
+        // A fresh window, measured from here rather than from the slice start:
+        // the listing above may have spent the whole slice budget getting to
+        // this point, and sharing its deadline would make the executor skip
+        // every decision it was handed — the walk advances past those paths, so
+        // they would only be retried on the next full sweep.
+        deadlineMs: Date.now() + this.config.getReplicationSliceMs(),
         maxBytes: this.config.getReplicationSliceBytes(),
       }).run(plan.decisions);
 
@@ -255,35 +269,6 @@ class ReplicationRunner {
    */
   public async forget(): Promise<void> {
     await this.localStub.forgetReplication(this.row.replication_id);
-  }
-
-  /**
-   * Open a pass, abandoning a stale one, and answer where the sweep resumes.
-   *
-   * `beginPass` clears any cursor left behind, which is the load-bearing part: a
-   * stale cursor would make the new pass skip every collection before its position
-   * and then report the sweep complete.
-   *
-   * The returned cursor is the one the slice continues from — `null` for a fresh
-   * pass, and the parked position for a pass that is still open. It is what makes
-   * a sweep larger than one slice finish at all: without it every tick restarted
-   * at the root and the deep end of the tree was never reached.
-   */
-  private async reconcilePassState(now: number): Promise<string | null> {
-    const openedAt = this.row.pass_started_at;
-    const staleSeconds = Math.floor(this.config.getReplicationPassMaxMs() / 1000);
-    const stale = openedAt !== null && now - openedAt > staleSeconds;
-    if (stale) logger.warn(`abandoning stale replication pass for ${this.row.replication_id}`);
-    // An already-open, fresh pass is left alone: re-opening it would clear the
-    // cursor the previous tick parked and make the sweep restart from the root
-    // every tick, never reaching the end of a large tree.
-    if (openedAt !== null && !stale) return this.row.cursor_path;
-    await this.replicationDAO.beginPass(this.row.replication_id, now);
-    this.row.pass_started_at = now;
-    // `beginPass` cleared the stored cursor; the in-memory copy has to go with it,
-    // or this tick would resume from a position the new pass does not have.
-    this.row.cursor_path = null;
-    return null;
   }
 
   /**

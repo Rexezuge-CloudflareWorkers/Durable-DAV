@@ -214,7 +214,7 @@ describe('AppConfiguration — replication settings', () => {
     expect(config.getReplicationSlicePaths()).toBe(200);
     expect(config.getReplicationSliceBytes()).toBe(33_554_432);
     expect(config.getReplicationSliceMs()).toBe(20_000);
-    expect(config.getReplicationPassMaxMs()).toBe(600_000);
+    expect(config.getReplicationPassMaxMs()).toBe(1_800_000);
     expect(config.getMaxReplicationFailures()).toBe(5);
     expect(config.getMaxReplicationsPerVolume()).toBe(10);
     expect(config.getReplicationTimeoutMs()).toBe(30_000);

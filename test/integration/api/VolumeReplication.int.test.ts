@@ -2,6 +2,7 @@ import { describe, expect, it, beforeAll, beforeEach } from 'vitest';
 import { env } from 'cloudflare:test';
 import { resetRateLimitForTests } from '../../../apps/api/src/middleware/index';
 import { setupIntegrationTest, ensureUser, siteFetch } from '../helpers/setup';
+import { DavReplicationDAO } from '../../../packages/backend-data/src/dao/DavReplicationDAO';
 
 /**
  * Two-way replication between two buckets, end to end.
@@ -486,6 +487,41 @@ describe('replication: configuration', { timeout: CASE_TIMEOUT_MS }, () => {
       .first<{ cnt: number }>();
     expect(due?.cnt).toBe(0);
   });
+
+  it('keeps an in-flight pass due however long its interval is', async () => {
+    // The livelock this guards: a pass that ran out of slice budget parks its
+    // cursor and stamps `last_run_at`, so interval-gating alone would not make
+    // it due again for a day — by when it is stale and the sweep restarts at
+    // the root. The interval spaces passes; slices of an open pass continue.
+    const pair = pairOf('config');
+    const created = await replicate(pair, 'inflight', 'sync');
+    const db = (env as unknown as TestEnv).DB;
+    const dao = new DavReplicationDAO(db);
+    const now = Math.floor(Date.now() / 1000);
+    const dueIds = async (): Promise<string[]> => (await dao.listDue(now, 100)).map((row) => row.replication_id);
+    const setPass = (passStartedAt: number | null, remaining: number, enabled: number): Promise<unknown> =>
+      db
+        .prepare(
+          'UPDATE dav_replications SET last_run_at = ?, pass_started_at = ?, cursor_remaining = ?, enabled = ? WHERE replication_id = ?',
+        )
+        .bind(now, passStartedAt, remaining, enabled, created.replicationId)
+        .run();
+
+    // Interval (360 min) nowhere near elapsed, but the pass is open with work
+    // left — due now.
+    await setPass(now, 3, 1);
+    expect(await dueIds()).toContain(created.replicationId);
+
+    // Pass closed and interval not elapsed — not due.
+    await setPass(null, 0, 1);
+    expect(await dueIds()).not.toContain(created.replicationId);
+
+    // An open pass on a paused replication stays paused.
+    await setPass(now, 3, 0);
+    expect(await dueIds()).not.toContain(created.replicationId);
+    await setPass(null, 0, 1);
+  });
+
   it('refuses a target bucket that does not exist', async () => {
     // The configuration half of the guard. `DAV_VOLUME.getByName` *creates* the
     // Durable Object it names, so a target naming a bucket that does not exist

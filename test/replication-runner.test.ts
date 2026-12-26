@@ -158,21 +158,25 @@ function replicationRow(overrides: Partial<DavReplicationRow> = {}): DavReplicat
 Records what `recordRun` was told, which is where the deletion gate is stored.
 */
 function recordingDAO() {
-  const runs: Array<{ status: string; error: string | null; remaining: number; countAsFailure?: boolean }> = [];
+  const runs: Array<{ status: string; error: string | null; cursor: string | null; remaining: number; countAsFailure?: boolean }> = [];
+  const begun: string[] = [];
   return {
     runs,
-    async beginPass() {},
+    begun,
+    async beginPass(id: string) {
+      begun.push(id);
+    },
     async recordRun(
       _id: string,
       status: string,
       error: string | null,
       _now: number,
       _max: number,
-      _cursor: string | null,
+      cursor: string | null,
       remaining: number,
       countAsFailure?: boolean,
     ) {
-      runs.push({ status, error, remaining, ...(countAsFailure !== undefined && { countAsFailure }) });
+      runs.push({ status, error, cursor, remaining, ...(countAsFailure !== undefined && { countAsFailure }) });
     },
     async deleteById() {},
   };
@@ -281,6 +285,27 @@ describe('ReplicationRunner — slice budgets', () => {
     expect(outcome).toMatchObject({ applied: 0, skipped: 1, budgetReason: 'time' });
   });
 
+  it('grants the executor its own window after a slow listing', async () => {
+    // The listing sleeps past the whole slice budget, so a deadline shared
+    // with the walk is already expired when the plan is handed over and every
+    // transfer is skipped — with the walk's cursor already past those paths.
+    // The executor's window starts when execution does.
+    const slowLocal = localStub({
+      listReplicaChildren: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        return listing([]);
+      },
+    });
+    const { runner, stub } = build({
+      stub: slowLocal,
+      remoteFiles: remoteFiles(3),
+      env: { REPLICATION_SLICE_MS: '50' },
+    });
+    const result = await runner.runSlice();
+    expect(result.status).toBe('ok');
+    expect(stub.applied.filter((op) => op.op === 'write')).toHaveLength(3);
+  });
+
   it('does not count a budget-limited partial as a failed run', async () => {
     const { runner, dao } = build({
       remoteFiles: remoteFiles(30),
@@ -298,7 +323,7 @@ describe('ReplicationRunner — pass bookkeeping', () => {
     const { runner, dao } = build({});
     const result = await runner.runSlice();
     expect(result.status).toBe('ok');
-    expect(dao.runs).toEqual([{ status: 'ok', error: null, remaining: 0, countAsFailure: false }]);
+    expect(dao.runs).toEqual([{ status: 'ok', error: null, cursor: null, remaining: 0, countAsFailure: false }]);
   });
 
   it('never throws, and records the failure on the row instead', async () => {
@@ -318,13 +343,88 @@ describe('ReplicationRunner — pass bookkeeping', () => {
     expect(dao.runs[0]?.status).toBe('failed');
   });
 
-  it('abandons a stale pass and clears its cursor', async () => {
-    // Resuming from a stale cursor would skip every collection before its
-    // position and then report the sweep complete.
-    const stale = Math.floor(Date.now() / 1000) - 100_000;
-    const { runner } = build({ row: { pass_started_at: stale, cursor_path: 'deep/inside', cursor_remaining: 42 } });
+  it('resumes an old pass whose last recorded slice is recent', async () => {
+    // Staleness is inactivity, not pass age. This pass opened a day ago but
+    // recorded a slice a minute ago, so it is still making progress and its
+    // cursor must survive: abandoning it restarted the sweep at the root on
+    // essentially every tick for a tree larger than one slice.
+    const now = Math.floor(Date.now() / 1000);
+    const { runner, dao } = build({
+      row: { pass_started_at: now - 100_000, last_run_at: now - 60, cursor_path: 'deep/inside', cursor_remaining: 42 },
+    });
     await runner.runSlice();
-    expect(stale).toBeLessThan(Math.floor(Date.now() / 1000));
+    expect(dao.begun).toEqual([]);
+  });
+
+  it('abandons a pass that has recorded no slice within the bound', async () => {
+    // Resuming from a stale cursor would skip every collection before its
+    // position and then report the sweep complete. Both timestamps are past
+    // the bound, so this pass is wedged or crashed and starts over.
+    const stale = Math.floor(Date.now() / 1000) - 100_000;
+    const { runner, dao } = build({
+      row: { pass_started_at: stale, last_run_at: stale, cursor_path: 'deep/inside', cursor_remaining: 42 },
+    });
+    await runner.runSlice();
+    expect(dao.begun).toEqual(['rep_1']);
+  });
+
+  it('finishes a multi-slice pass across ticks however long the interval is', async () => {
+    // The reported failure: a 1-day `pull-only` exact mirror of a tree bigger
+    // than one slice, stuck at "96 path(s) remain" forever. Each slice parked
+    // its cursor, but the next slice was not due for a day and by then the
+    // pass was stale, so the sweep restarted at the root and re-covered the
+    // same prefix. Here every tick feeds the recorded cursor and the last
+    // recorded slice back in — as the sweep now does by keeping an open pass
+    // due — and the pass must reach the end of the tree.
+    const entry = (path: string, isCollection: boolean, size = 1): RemoteEntry => ({
+      path,
+      isCollection,
+      etag: `"${path}-v1"`,
+      mtime: 1000,
+      size,
+      contentType: 'text/plain',
+    });
+    const remoteTree: Record<string, RemoteEntry[]> = {
+      '': [entry('a', true), entry('b', true)],
+      a: [entry('a/a.txt', false, 5)],
+      b: [entry('b/b.txt', false, 5)],
+    };
+    const local = localStub({ listReplicaChildren: async () => listing([]) });
+    const remote = siblingStub(
+      { 'a/a.txt': 'alpha', 'b/b.txt': 'beta' },
+      { listReplicaChildren: async (path: string) => listing(remoteTree[path] ?? []) },
+    );
+    let row: Partial<DavReplicationRow> = { mode: 'pull-only', mirror_deletions: 1, interval_minutes: 1440 };
+    let slices = 0;
+    let lastStatus: string | undefined;
+    for (;;) {
+      slices += 1;
+      expect(slices).toBeLessThan(20);
+      const built = build({ row, stub: local, remote, env: { REPLICATION_SLICE_PATHS: '1' } });
+      const result = await built.runner.runSlice();
+      lastStatus = result.status;
+      const run = built.dao.runs[0];
+      expect(run).toBeDefined();
+      if (result.remaining === 0) break;
+      // A budget-limited continuation is expected back-pressure, not a failure.
+      expect(run?.countAsFailure).toBe(false);
+      row = {
+        mode: 'pull-only',
+        mirror_deletions: 1,
+        interval_minutes: 1440,
+        // The pass is a day old and counting; only the last recorded slice is
+        // recent, which is what keeps it from being abandoned as stale.
+        pass_started_at: built.row.pass_started_at,
+        last_run_at: Math.floor(Date.now() / 1000),
+        cursor_path: run?.cursor ?? null,
+        cursor_remaining: result.remaining,
+      };
+    }
+    expect(slices).toBeGreaterThan(1);
+    expect(lastStatus).toBe('ok');
+    const written = local.applied.filter((op) => op.op === 'write').map((op) => op.path);
+    expect(written).toContain('a/a.txt');
+    expect(written).toContain('b/b.txt');
   });
 
   it('does not re-probe the target on every tick', async () => {
@@ -1120,7 +1220,7 @@ describe('ReplicationRunner — trailing-slash collection hrefs', () => {
     const result = await runner.runSlice();
     expect(result.status).toBe('ok');
     expect(result.error).toBeNull();
-    expect(dao.runs).toEqual([{ status: 'ok', error: null, remaining: 0, countAsFailure: false }]);
+    expect(dao.runs).toEqual([{ status: 'ok', error: null, cursor: null, remaining: 0, countAsFailure: false }]);
     // The new local file went up and the new remote tree came down, under the
     // slash-free paths both sides agree on.
     expect(puts).toEqual([`${BASE}/a.txt`]);

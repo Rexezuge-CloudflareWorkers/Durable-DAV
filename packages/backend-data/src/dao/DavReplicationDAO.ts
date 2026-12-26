@@ -210,7 +210,16 @@ class DavReplicationDAO extends BaseDAO {
   }
 
   /**
-   * Replications whose interval has elapsed.
+   * Replications whose interval has elapsed, plus any replication with a pass
+   * still in flight.
+   *
+   * The interval spaces *passes*, not slices. A pass that ran out of slice
+   * budget stays open (`pass_started_at` set, `cursor_remaining > 0`) and must
+   * be due again on the next cron tick whatever the interval is: `recordRun`
+   * stamps `last_run_at` on every slice, so gating a continuation slice on the
+   * interval would park it for a day — by which time the pass is stale and its
+   * cursor is discarded, and a tree larger than one slice restarts from the
+   * root forever without ever finishing.
    *
    * `COALESCE(last_run_at, 0)` rather than `NULLS FIRST`: the never-run rows
    * sort first under either spelling, but the portable one does not depend on
@@ -219,7 +228,8 @@ class DavReplicationDAO extends BaseDAO {
   public async listDue(now: number, limit: number): Promise<DavReplicationRow[]> {
     return this.all<DavReplicationRow>(
       `SELECT * FROM dav_replications
-             WHERE enabled = 1 AND (last_run_at IS NULL OR last_run_at + interval_minutes * 60 <= ?)
+             WHERE enabled = 1 AND ((last_run_at IS NULL OR last_run_at + interval_minutes * 60 <= ?)
+                                    OR (pass_started_at IS NOT NULL AND cursor_remaining > 0))
              ORDER BY COALESCE(last_run_at, 0) ASC, replication_id ASC
              LIMIT ?`,
       [now, limit],

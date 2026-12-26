@@ -46,19 +46,28 @@ class ReplicationConfig {
   }
 
   /**
-  Wall-clock budget for one slice.
+  Wall-clock budget for one phase of a slice.
+
+  Granted twice per slice: once to listing the collections in the window and
+  once, measured from when the plan is built, to executing it. Sharing one
+  window across both meant a slow listing left the executor an already-expired
+  deadline, so it skipped every transfer it had been handed.
   */
   public getReplicationSliceMs(): number {
     return EnvParser.positiveInt(this.env, 'REPLICATION_SLICE_MS', DEFAULT_REPLICATION_SLICE_MS);
   }
 
   /**
-   * How long a pass may stay in flight before it is abandoned.
+   * How long a pass may go without a recorded slice before it is abandoned.
    *
-   * Not a performance knob — it is the deletion gate's staleness bound. A pass
-   * that errors on one path would otherwise hold "a pass is in flight"
-   * indefinitely, and every deletion in the tree would stay deferred forever
-   * with nothing to tell the owner why.
+   * Not a performance knob — it is the deletion gate's staleness bound, measured
+   * from the last slice the pass recorded (`last_run_at`), not from when the
+   * pass opened: a large tree legitimately needs many slices over a long
+   * period, and abandoning it for its age alone restarts the sweep at the
+   * root every time. A pass that errors or wedges records nothing, so this
+   * still bounds how long "a pass is in flight" can silence deletions with
+   * nothing to tell the owner why. The default spans several cron ticks so one
+   * delayed tick does not abandon a pass that is making progress.
    */
   public getReplicationPassMaxMs(): number {
     return EnvParser.positiveInt(this.env, 'REPLICATION_PASS_MAX_MS', DEFAULT_REPLICATION_PASS_MAX_MS);
