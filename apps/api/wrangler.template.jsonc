@@ -140,7 +140,7 @@
     // Bounds how long a pass may stay open. Not a performance knob: it is the
     // deletion gate's staleness bound. A pass wedged on one erroring path would
     // otherwise defer every deletion in the tree forever with nothing to report.
-    "REPLICATION_PASS_MAX_MS": "600000",
+    "REPLICATION_PASS_MAX_MS": "1800000",
     "MAX_REPLICATION_FAILURES": "5",
     "REPLICATION_TIMEOUT_MS": "30000",
     // Hash both sides when their validators disagree but their sizes match. Off
